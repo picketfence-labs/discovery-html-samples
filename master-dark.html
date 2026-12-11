@@ -15,7 +15,7 @@ button{cursor:pointer}
 button:disabled{cursor:default;opacity:.25}
 button:focus-visible,a:focus-visible{outline:3px solid var(--lime);outline-offset:6px}
 a{color:inherit}
-.reveal{font-family:inherit;font-size:24px;color:var(--white)}
+.reveal{position:absolute;top:64px;bottom:58px;height:auto;font-family:inherit;font-size:24px;color:var(--white)}
 .reveal .slides{text-align:left}
 .reveal .slides>section,.reveal .slides>section>section{padding:0;height:720px}
 .reveal h1,.reveal h2,.reveal h3,.reveal p{margin:0;font-family:inherit;font-weight:400;text-transform:none;letter-spacing:0}
@@ -143,6 +143,7 @@ a{color:inherit}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}
 }
 @media(max-width:760px){.topbar{padding:0 18px;height:50px}
+.reveal{top:50px;bottom:52px}
 .brand-line span{display:none}
 .bottom-bar{padding:0 18px;min-height:52px}
 .page-tabs{display:none}
@@ -150,6 +151,7 @@ a{color:inherit}
 .trail{font-size:11px;gap:8px}
 }
 @media(max-height:550px){.topbar{height:40px}
+.reveal{top:40px;bottom:40px}
 .bottom-bar{min-height:40px}
 .page-tabs button{padding:10px 0}
 .topbar{padding:0 24px}
@@ -1542,15 +1544,18 @@ html[data-theme=light] .section-intro .section-intro-topics .small-no { color:va
   fill: #e8f0e6;
 }
 
+.mesh-page { padding: 40px 32px 24px; }
 .mesh-page h2 { font-size: 39px; }
 .mesh-page .eyebrow { margin-bottom: 12px; }
 .mesh-page .mesh-main {
-  top: 185px;
-  height: 426px;
+  top: 138px;
+  left: 32px;
+  right: 32px;
+  height: 478px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 326px;
   gap: 26px;
-  align-items: start;
+  align-items: center;
 }
 .mesh-figure {
   margin: 0;
@@ -1604,7 +1609,7 @@ html[data-theme=light] .section-intro .section-intro-topics .small-no { color:va
 .mesh-canvas .pill { fill: #112e20; stroke: #3b5b4e; stroke-width: 2; }
 .mesh-canvas .divider { stroke: #294638; stroke-width: 2; }
 .mesh-canvas .guide { stroke: #234234; fill: none; stroke-width: 2; }
-.mesh-reading { border-top: 2px solid var(--lime); padding-top: 13px; }
+.mesh-reading { max-height: 478px; overflow-y: auto; border-top: 2px solid var(--lime); padding-top: 13px; }
 .mesh-reading h3 { font-size: 25px; line-height: 1.4; }
 .mesh-reading p { color: var(--bay); font-size: 17px; line-height: 1.65; margin-top: 9px; }
 .mesh-reading dl { margin: 13px 0 0; }
@@ -1613,6 +1618,7 @@ html[data-theme=light] .section-intro .section-intro-topics .small-no { color:va
 .mesh-reading dd { color: var(--bay); font-size: 14px; line-height: 1.5; margin: 3px 0 0; }
 .mesh-page .mesh-toolbar { top: 631px; }
 .mesh-page .mesh-sources {
+  left: 32px;
   top: 661px;
   display: flex;
   flex-wrap: wrap;
@@ -11104,7 +11110,7 @@ function animationCopy(root){
   document.querySelector('[data-toc-next]')?.addEventListener('click',()=>{showTocPage(tocPage+1);update();});
   const interactive = event => event.target.closest('[data-interactive],input,select,textarea,[contenteditable=true]') || ([' ', 'Enter'].includes(event.key) && event.target.closest('button,a'));
   const deck = new Reveal(document.querySelector('.reveal'), {
-    width:1280,height:720,margin:0.035,minScale:0.15,maxScale:1.5,
+    width:1280,height:720,margin:0.015,minScale:0.15,maxScale:4,
     controls:false,progress:false,center:false,hash:true,history:false,
     navigationMode:'default',transition:'none',transitionSpeed:'fast',
     overview:false,fragments:false,slideNumber:false,help:false,pause:false,
