@@ -1,0 +1,1669 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#001408">
+  <title>Kong Mesh 3.0 | サービス間通信を守り、障害を局所化する</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #001408;
+      --panel: #081f13;
+      --panel-raised: #102c1e;
+      --line: #31503f;
+      --white: #f5f8f3;
+      --body: #cdd4cb;
+      --dim: #a5b4a9;
+      --lime: #ccff00;
+      --cyan: #8de0ed;
+      --amber: #ffd478;
+      --red: #ffa39a;
+      --sans: "Funnel Sans", -apple-system, "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
+      --mono: "Roboto Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--ink); color: var(--white); font-family: var(--sans); }
+    a { color: var(--body); text-underline-offset: .2em; }
+    a:hover { color: var(--lime); }
+    button, select { color: inherit; font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: default; opacity: .42; }
+    :focus-visible { outline: 2px solid var(--lime); outline-offset: 4px; }
+    .deck { width: min(100%, 1600px); margin: 0 auto; padding: 0 clamp(16px, 3vw, 56px); }
+    .topbar {
+      min-height: 54px; display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      border-bottom: 1px solid var(--line); padding: 8px 0; position: relative; z-index: 2;
+    }
+    .wordmark { color: var(--lime); font-size: 23px; font-weight: 800; letter-spacing: -.03em; white-space: nowrap; }
+    .wordmark span { color: var(--body); font: 600 12px var(--mono); margin-left: 10px; vertical-align: .13em; }
+    .top-actions { display: flex; align-items: center; gap: 20px; }
+    .fullscreen { color: var(--body); font-size: 14px; padding: 8px 0; }
+    details { position: relative; }
+    summary { cursor: pointer; color: var(--body); list-style: none; font-size: 14px; }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: "  ▾"; color: var(--lime); }
+    .contents {
+      position: absolute; right: 0; top: 30px; width: min(380px, 89vw); max-height: 72vh; overflow: auto;
+      border: 1px solid var(--line); background: #092519; padding: 6px; margin: 0; list-style: none;
+      border-radius: 12px; box-shadow: 0 16px 48px #0008;
+    }
+    .contents button { display: flex; gap: 12px; text-align: left; width: 100%; padding: 9px 12px; background: transparent; font-size: 14px; }
+    .contents button[aria-current="page"] { color: var(--lime); }
+    .contents b { min-width: 2ch; font: inherit; font-family: var(--mono); }
+    .heading { padding: clamp(13px, 2.3vh, 28px) 0 clamp(10px, 1.8vh, 22px); }
+    .chapter { color: var(--lime); font-size: 13px; font-weight: 700; letter-spacing: .1em; margin: 0 0 6px; }
+    h1 { font-size: clamp(26px, 3.12vw, 49px); letter-spacing: -.033em; line-height: 1.25; margin: 0; text-wrap: pretty; }
+    .slide {
+      display: grid; grid-template-columns: minmax(0, 1fr) minmax(245px, 26%);
+      align-items: stretch; gap: clamp(15px, 2vw, 32px);
+    }
+    figure { min-width: 0; margin: 0; }
+    .diagram { overflow: auto; background: #061c11; border: 1px solid var(--line); border-radius: 14px; }
+    svg.canvas { display: block; width: 100%; height: auto; aspect-ratio: 35 / 19; }
+    .diagram .guide { stroke: #234234; fill: none; stroke-width: 2; }
+    .diagram text { font-family: var(--sans); fill: var(--white); font-weight: 650; }
+    .diagram .mono { font-family: var(--mono); }
+    .diagram .muted { fill: var(--dim); font-weight: 500; }
+    .diagram .good { fill: var(--lime); }
+    .diagram .info { fill: var(--cyan); }
+    .diagram .warn { fill: var(--amber); }
+    .diagram .bad { fill: var(--red); }
+    .diagram .card { fill: #102c1e; stroke: #466256; stroke-width: 2; }
+    .diagram .card.good { stroke: #9fbf33; fill: #1a3119; }
+    .diagram .card.info { stroke: #60a6ae; fill: #0e3029; }
+    .diagram .card.warn { stroke: #c99a55; fill: #372c1d; }
+    .diagram .card.bad { stroke: #d6847a; fill: #382422; }
+    .diagram .card.dim { fill: #0b2017; stroke: #365145; stroke-dasharray: 7 6; }
+    .diagram .group { fill: #0b2118; stroke: #365548; stroke-width: 2; }
+    .diagram .group.dashed { stroke-dasharray: 10 8; }
+    .diagram .route { fill: none; stroke: #4c6659; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+    .diagram .route.good { stroke: var(--lime); }
+    .diagram .route.info { stroke: var(--cyan); }
+    .diagram .route.warn { stroke: var(--amber); }
+    .diagram .route.bad { stroke: var(--red); }
+    .diagram .route.dashed { stroke-dasharray: 11 11; }
+    .diagram .route.thin { stroke-width: 2.5; }
+    .diagram .packet { stroke: #071d12; stroke-width: 3; }
+    .diagram .pill { fill: #112e20; stroke: #3b5b4e; stroke-width: 2; }
+    .divider { stroke: #294638; stroke-width: 2; }
+    .aside { min-width: 0; display: flex; flex-direction: column; border-top: 2px solid var(--lime); }
+    .scene-label { color: var(--lime); font-size: 12px; font-weight: 750; margin: 14px 0 8px; letter-spacing: .08em; }
+    h2 { font-size: clamp(20px, 1.85vw, 29px); line-height: 1.3; letter-spacing: -.02em; margin: 0; text-wrap: pretty; }
+    .explanation { color: var(--body); font-size: clamp(14px, 1.28vw, 18px); line-height: 1.63; margin: 9px 0 12px; }
+    .reading { display: grid; margin: 0 0 11px; }
+    .reading div { border-top: 1px solid var(--line); padding: 8px 0; }
+    .reading dt { color: var(--lime); font-size: 12px; font-weight: 700; margin-bottom: 3px; }
+    .reading dd { color: var(--body); margin: 0; font-size: clamp(13px, 1.13vw, 16px); line-height: 1.45; }
+    .sources { margin-top: auto; border-top: 1px solid var(--line); padding-top: 7px; display: flex; gap: 5px 12px; flex-wrap: wrap; font-size: 11px; line-height: 1.4; }
+    .nav {
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; min-height: 64px;
+      margin-top: clamp(10px, 1.5vh, 18px); border-top: 1px solid var(--line); padding: 8px 0;
+    }
+    .nav > div { display: flex; align-items: center; gap: 7px; }
+    .nav .forward { justify-content: flex-end; }
+    button { border: 1px solid transparent; border-radius: 6px; background: transparent; }
+    button:not(:disabled):hover { background: #1b392a; }
+    .nav button { min-height: 36px; border-color: var(--line); padding: 5px 11px; font-size: 13px; white-space: nowrap; }
+    .nav .primary { background: var(--lime); color: var(--ink); border-color: var(--lime); font-weight: 800; }
+    .nav .primary:not(:disabled):hover { background: #ddff69; }
+    .position { justify-content: center; }
+    .count { color: var(--dim); font: 12px var(--mono); white-space: nowrap; }
+    .dots { display: flex; align-items: center; gap: 1px; }
+    .dots button { border: 0; min-height: 28px; width: 23px; padding: 0; position: relative; }
+    .dots button::after { content: ""; position: absolute; inset: 12px 4px; border-radius: 3px; background: #4c685a; }
+    .dots button[aria-current="step"]::after { background: var(--lime); }
+    .sr-only { position: absolute; clip: rect(0, 0, 0, 0); clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; white-space: nowrap; }
+    .small-hint { display: none; }
+    @media (max-width: 900px) {
+      .slide { grid-template-columns: minmax(0, 1fr) minmax(190px, 28%); gap: 13px; }
+      .nav { gap: 5px; }
+      .nav button { padding: 5px 8px; }
+    }
+    @media (max-width: 680px) {
+      .slide { grid-template-columns: minmax(0, 1fr); }
+      .aside { padding-bottom: 4px; }
+      .diagram .canvas { min-width: 530px; }
+      .small-hint { display: block; font-size: 11px; margin: 6px 0 0; color: var(--dim); }
+      .nav { grid-template-columns: 1fr 1fr; border-top: 0; }
+      .nav .position { grid-column: 1 / -1; grid-row: 1; border-top: 1px solid var(--line); padding-top: 8px; }
+      .wordmark { font-size: 20px; }
+    }
+    [hidden] { display: none !important; }
+    .overview {
+      display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: clamp(22px, 5vw, 90px); align-items: center;
+      padding: 36px 12px 40px; min-height: clamp(380px, 68vh, 690px);
+      background-image: linear-gradient(var(--line),var(--line)), linear-gradient(var(--line),var(--line));
+      background-size: 1px 90%,1px 90%; background-position: left center,right center; background-repeat: no-repeat;
+    }
+    .overview-copy { padding-left: clamp(10px, 2.4vw, 42px); }
+    .overview .chapter { margin-bottom: 17px; }
+    .overview h1 { font-size: clamp(32px, 4.25vw, 65px); line-height: 1.2; }
+    .overview-lead { font-size: clamp(15px, 1.65vw, 24px); color: var(--body); line-height: 1.7; max-width: 31em; margin: 20px 0 0; }
+    .overview-action { display: inline-flex; align-items: center; gap: 14px; margin-top: 25px; padding: 9px 0; text-decoration: none; border-top: 1px solid var(--line); font-size: clamp(14px, 1.3vw, 19px); }
+    .overview-action span, .overview-row span { color: var(--lime); }
+    .overview-visual { min-width: 0; padding-right: clamp(10px, 2.4vw, 42px); }
+    .overview-visual svg { width: 100%; height: auto; display:block; }
+    .overview-row { position: relative; display:block; border-top:1px solid var(--line); padding: 12px 20px 13px 0; text-decoration: none; }
+    .overview-row:last-child { border-bottom: 1px solid var(--line); }
+    .overview-row small { color: var(--lime); font:700 12px var(--mono); display:block; margin-bottom:3px; }
+    .overview-row strong { font-size:clamp(17px,2.1vw,28px); color:var(--white); }
+    .overview-row p { margin:4px 0 0; color:var(--body); line-height:1.5; font-size:clamp(13px,1.3vw,18px); }
+    .overview-row span { position:absolute; right:0; top:13px; }
+    .overview-row[href]:hover strong { color:var(--lime); }
+    .overview[data-overview="agenda"] .overview-row {
+      display:grid; grid-template-columns: 4em minmax(0,1fr); gap:2px 12px;
+      align-items: baseline; padding:8px 22px 9px 0;
+    }
+    .overview[data-overview="agenda"] .overview-row p { grid-column:2; margin-top:0; }
+    .contents b { min-width: 4em; }
+    @media (681px <= width <= 900px) {
+      .slide.visual-focus { grid-template-columns: minmax(0,1fr); }
+      .nav { position:sticky; bottom:0; z-index:1; background:var(--ink); }
+      .slide.visual-focus .aside {
+        display:grid; grid-template-columns: minmax(0,1.25fr) minmax(0,1fr); column-gap:24px;
+      }
+      .slide.visual-focus .scene-label, .slide.visual-focus h2 { grid-column:1 / -1; }
+      .slide.visual-focus .explanation { margin:9px 0; }
+      .slide.visual-focus .reading { margin:9px 0; }
+      .slide.visual-focus .sources:empty { display:none; }
+      .slide.visual-focus .sources { grid-column:1 / -1; }
+    }
+    @media(max-width:680px) {
+      .overview { grid-template-columns:minmax(0,1fr); padding:26px 12px 20px; }
+      .overview-copy, .overview-visual { padding:0 8px; }
+      .overview-lead { margin-top:12px; }
+    }
+    @media (min-width: 1000px) and (min-height: 600px) {
+      .deck {
+        width: 100%; height: 100dvh; padding: 0 clamp(24px, 3vw, 72px);
+        display: grid; grid-template-rows: 54px auto minmax(0, 1fr) 64px;
+      }
+      .heading { padding: clamp(14px, 2.3vh, 32px) 0 clamp(10px, 1.8vh, 24px); }
+      h1 { font-size: clamp(26px, min(3.12vw, 6vh), 74px); }
+      .slide { min-height: 0; grid-template-columns: minmax(0, 1fr) minmax(340px, 28%); align-items: center; padding: 8px 0 16px; }
+      .slide > figure { min-height: 0; align-self: stretch; display: grid; place-items: center; }
+      .diagram { width: min(100%, calc((100dvh - 250px) * 35 / 19)); overflow: hidden; }
+      .aside { align-self: center; max-height: 100%; overflow-y: auto; }
+      .scene-label { font-size: clamp(12px, min(1vw, 1.7vh), 18px); margin: 8px 0 6px; }
+      h2 { font-size: clamp(20px, min(1.85vw, 3.5vh), 42px); }
+      .explanation { font-size: clamp(14px, min(1.28vw, 2.2vh), 26px); }
+      .reading { margin-bottom: 8px; }
+      .reading div { padding: 6px 0; }
+      .reading dt { font-size: clamp(12px, min(.9vw, 1.6vh), 18px); }
+      .reading dd { font-size: clamp(13px, min(1.13vw, 2vh), 23px); }
+      .sources { font-size: clamp(11px, min(.8vw, 1.45vh), 16px); }
+      .nav { margin-top: 0; }
+      .deck:has(.overview:not([hidden])) { grid-template-rows: 54px minmax(0, 1fr) 64px; }
+      .overview { min-height: 0; height: 100%; padding-top: 24px; padding-bottom: 24px; }
+      .overview h1 { font-size: clamp(32px, min(4.25vw, 7.5vh), 88px); }
+      .overview-lead { font-size: clamp(15px, min(1.65vw, 2.7vh), 30px); }
+    }
+  </style>
+</head>
+<body>
+  <main class="deck">
+    <header class="topbar">
+      <div class="wordmark">Kong Mesh<span>3.0</span></div>
+      <div class="top-actions">
+      <button id="fullscreen" class="fullscreen" type="button">全画面 ↗</button>
+      <details id="menu">
+        <summary>目次</summary>
+        <ol id="contents" class="contents"></ol>
+      </details>
+      </div>
+    </header>
+    <section id="overview" class="overview" hidden></section>
+    <div class="heading">
+      <p id="chapter" class="chapter"></p>
+      <h1 id="title"></h1>
+    </div>
+    <section class="slide" aria-labelledby="title">
+      <figure>
+        <div id="diagram" class="diagram" tabindex="0" aria-label="シーンの図"></div>
+        <figcaption class="small-hint">図は横にスクロールできます。</figcaption>
+      </figure>
+      <aside class="aside" aria-labelledby="scene-title">
+        <p id="scene-type" class="scene-label"></p>
+        <h2 id="scene-title"></h2>
+        <p id="explanation" class="explanation"></p>
+        <dl id="reading" class="reading"></dl>
+        <div id="sources" class="sources"></div>
+      </aside>
+    </section>
+    <nav class="nav" aria-label="スライドとシーン">
+      <div>
+        <button id="prev" title="左矢印">← 前へ</button>
+        <button id="replay" title="R">再演</button>
+        <button id="pause" title="スペース">一時停止</button>
+      </div>
+      <div class="position">
+        <span id="count" class="count"></span>
+        <div id="dots" class="dots" aria-label="このページ内のシーン"></div>
+      </div>
+      <div class="forward">
+        <button id="next-page" title="Page Down">次の頁</button>
+        <button id="next" class="primary" title="右矢印">次へ →</button>
+      </div>
+    </nav>
+    <span id="status" class="sr-only" role="status"></span>
+    <noscript>ブラウザでJavaScriptを有効にすると、スライドの図と操作が表示されます。</noscript>
+  </main>
+  <script>
+
+"use strict";
+
+const docs = "https://developer.konghq.com/mesh/";
+const policy = (id, label) => [docs + "policies/" + id + "/", label];
+const scene = (title, description, reading) => ({ title, description, reading });
+const page = (id, chapter, title, sources, scenes, diagram) => ({ id, chapter, title, sources, scenes, diagram });
+const COLORS = { base: "#4c6659", good: "#ccff00", info: "#8de0ed", warn: "#ffd478", bad: "#ffa39a" };
+const escapeHTML = value => String(value).replace(/[&<>"']/g, char => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+})[char]);
+
+// Each drawing shares the presentation library's 1400×760 coordinate system.
+// Routes and packets use the same path so the motion follows the actual hop.
+class Drawing {
+  constructor() {
+    this.shapes = [];
+    this.flows = [];
+  }
+
+  add(markup) { this.shapes.push(markup); }
+
+  text(x, y, value, { size = 27, tone = "", align = "start", mono = false } = {}) {
+    const lines = Array.isArray(value) ? value : [value];
+    this.add(`<text x="${x}" y="${y}" font-size="${size}" text-anchor="${align}" class="${tone} ${mono ? "mono" : ""}">${lines.map((line, i) =>
+      `<tspan x="${x}" dy="${i ? Math.round(size * 1.32) : 0}">${escapeHTML(line)}</tspan>`).join("")}</text>`);
+  }
+
+  rect(x, y, w, h, style, radius = 14) {
+    this.add(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${radius}" class="${style}"/>`);
+  }
+
+  frame(x, y, w, h, caption, dashed = false) {
+    this.rect(x, y, w, h, dashed ? "group dashed" : "group");
+    this.text(x + 20, y + 36, caption, { size: 22, tone: "muted" });
+  }
+
+  node(x, y, w, h, name, details = [], tone = "") {
+    this.add('<g class="node">');
+    this.rect(x, y, w, h, "card " + tone);
+    const compact = w < 155;
+    this.text(x + (compact ? w / 2 : 19), y + (details.length ? 42 : Math.floor(h / 2) + 10), name, {
+      size: compact || name === "Kong Gateway" ? 27 : 31,
+      align: compact ? "middle" : "start",
+      tone: tone === "dim" ? "muted" : ""
+    });
+    if (details.length) this.text(x + 19, y + 81, details, { size: 22, tone: "muted" });
+    this.add("</g>");
+  }
+
+  block(x, y, w, h, label, title, notes, tone = "") {
+    this.add('<g class="node">');
+    this.rect(x, y, w, h, "card " + tone);
+    this.text(x + 23, y + 35, label, { size: 20, tone: tone || "info" });
+    this.text(x + 23, y + 83, title, { size: title === "MeshTrafficPermission" ? 29 : 31 });
+    this.text(x + 23, y + 124, notes, { size: 25, tone: "muted" });
+    this.add("</g>");
+  }
+
+  route(d, { tone = "base", dashed = false, thin = false, arrow = true, move = false, delay = 0, duration = 500 } = {}) {
+    this.add(`<path d="${d}" class="route ${tone}${dashed ? " dashed" : ""}${thin ? " thin" : ""}"${arrow ? ` marker-end="url(#arrow-${tone})"` : ""}/>`);
+    if (move) this.flows.push({ d, tone, delay, duration });
+  }
+
+  badge(x, y, value, tone = "info") {
+    const w = Math.max(128, Array.from(value).reduce((width, ch) => width + (/[^\x00-\x7F]/.test(ch) ? 23 : 13), 34));
+    this.rect(x, y, w, 41, "pill", 20);
+    this.text(x + w / 2, y + 27, value, { size: 21, align: "middle", tone });
+  }
+
+  stop(x, y, tone = "bad") {
+    this.add(`<circle cx="${x}" cy="${y}" r="16" fill="#061c11" stroke="${COLORS[tone]}" stroke-width="4"/><path d="M${x-6} ${y-6}l12 12m0-12l-12 12" stroke="${COLORS[tone]}" stroke-width="3"/>`);
+  }
+
+  header(left, right = "") {
+    this.text(42, 52, left, { size: 24, tone: "info" });
+    if (right) this.text(1358, 52, right, { size: 21, tone: "muted", align: "end" });
+    this.add('<path d="M42 73H1358" class="divider"/>');
+  }
+
+  footer(text, tone = "muted") {
+    this.add('<path d="M42 681H1358" class="divider"/>');
+    this.text(42, 722, text, { size: 22, tone });
+  }
+
+  svg(title, description) {
+    const arrows = Object.entries(COLORS).map(([tone, color]) =>
+      `<marker id="arrow-${tone}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5 0 10z" fill="${color}"/></marker>`
+    ).join("");
+    return `<svg class="canvas" viewBox="0 0 1400 760" role="img" aria-labelledby="drawing-title drawing-description">
+      <title id="drawing-title">${escapeHTML(title)}</title><desc id="drawing-description">${escapeHTML(description)}</desc>
+      <defs>${arrows}</defs>${this.shapes.join("\n")}<g aria-hidden="true" class="motion"></g></svg>`;
+  }
+}
+
+function drawPayment(g, phase, index) {
+  const outlier = phase === "protect" && index >= 1 && index <= 2;
+  const recovered = phase === "protect" && index === 3;
+  const limiting = phase === "protect" && index === 2;
+  const latency = phase === "inject" && index === 1;
+  const injected = (phase === "inject" && index >= 2) || (phase === "protect" && index <= 2);
+  const bTone = outlier ? "dim" : injected ? "bad" : latency ? "warn" : "good";
+  const branchTone = outlier ? "base" : bTone;
+  g.header("注文サービスから決済を呼ぶ", "検証環境・説明用シナリオ");
+  g.frame(36, 143, 619, 350, "注文 Pod");
+  g.frame(1016, 116, 340, 177, "決済 A Pod");
+  g.frame(1016, 319, 340, 177, "決済 B Pod");
+  g.route("M274 307H351", { tone: "good", move: true });
+  g.route("M613 276H758Q792 276 811 245L830 213H1016", { tone: "good", move: !limiting, delay: 480 });
+  g.route("M613 335H758Q792 335 811 366L830 413H1016", {
+    tone: branchTone, dashed: outlier, move: !outlier, delay: 500, duration: 630
+  });
+  if (limiting) {
+    g.route("M351 352H274", { tone: "bad", move: true, delay: 520, duration: 480 });
+  }
+  g.node(59, 247, 215, 119, "注文 API", ["決済を呼び出す"]);
+  g.node(351, 222, 262, 162, "送信側 Envoy", [
+    limiting ? "同時接続と保留を制限" : outlier ? "異常な宛先を一時除外" : "決済 A / B から選択",
+    "接続と負荷分散"
+  ], outlier ? "info" : "good");
+  g.node(1036, 165, 300, 100, "Envoy → 決済 A", ["正常"], "good");
+  g.node(1036, 375, 300, 100, outlier ? "決済 B" : "Envoy → 決済 B", [
+    outlier ? "経路の選択候補から除外" : injected ? "受信 Envoy が 503 応答" : latency ? "受信 Envoy が応答を遅延" : recovered ? "候補に復帰・正常応答" : "正常"
+  ], bTone);
+  if (outlier) {
+    g.stop(918, 413, "bad");
+    g.badge(675, 430, "B への転送を停止", "bad");
+  } else if (injected) {
+    g.route("M1016 434H826Q801 434 783 407L764 376H613", { tone: "bad", dashed: true, move: true, delay: 1120, duration: 620 });
+    g.badge(788, 456, "503 が戻る", "bad");
+  } else if (latency) {
+    g.route("M1016 435H823Q801 435 783 409L764 377H613", {
+      tone: "warn", dashed: true, move: true, delay: 2050, duration: 630
+    });
+    g.badge(765, 464, "応答を待って転送", "warn");
+  }
+  if (limiting) {
+    g.badge(83, 426, "送信Envoyから注文へ拒否応答", "bad");
+    g.text(722,174,"先行要求は決済 A で処理中",{size:21,tone:"good"});
+  }
+  const results = phase === "inject"
+    ? [["基準", "低い", "A / B"], ["長くなる", "条件による", "A / B"], ["実測で比較", "増える", "A / B"]][index]
+    : [["失敗が波及", "増える", "A / B"], ["A の容量に依存", "条件による", "A のみ"], ["待機を制限", "上限超過を拒否", "A のみ"], ["基準と比較", "回復を確認", "A / B"]][index];
+  [["注文の待ち時間", results[0]], ["注文の失敗率", results[1]], ["決済への試行先", results[2]]].forEach(([label, value], i) => {
+    const x = 42 + 444 * i;
+    g.rect(x, 544, 424, 112, "card");
+    g.text(x + 22, 581, label, { size: 23, tone: "muted" });
+    g.text(x + 22, 627, value, { size: 34, tone: i === 2 ? "info" : "" });
+  });
+  g.footer(phase === "inject" ? "検証環境で対象の受信 Envoy に MeshFaultInjection を適用" : "送信側 Envoy が宛先の除外と接続・待機の上限を適用");
+}
+
+const observations = [
+  ["注文 → 決済 A", "正常範囲", "good"],
+  ["注文 → 決済 B", "遅延・5xx が増加", "bad"],
+  ["注文 → 在庫", "正常範囲", "good"],
+];
+
+function drawTraceTimeline(g) {
+  g.frame(42,112,1316,530,"MeshTrace · 分散トレース");
+  const x0 = 302;
+  const scale = 1.98;
+  const x = time => x0+time*scale;
+  const rows = [247,371,495];
+  const spans = [
+    ["Gateway",0,480,"info"],
+    ["注文 API",30,455,"good"],
+    ["決済 B",100,425,"warn"]
+  ];
+  g.badge(72,163,"Trace ID …a72f");
+  g.text(1300,195,"横軸は経過時間（説明用）", {size:22,tone:"muted",align:"end"});
+  [0,100,200,300,400,480].forEach(t => {
+    g.add(`<path class="guide" d="M${x(t)} 221V555"/>`);
+    g.text(x(t),589,t+" ms",{size:19,tone:"muted",align:"middle"});
+  });
+  spans.forEach(([label,start,end,tone],i)=>{
+    const y = rows[i];
+    g.text(74,y+10,label,{size:27});
+    g.rect(x(start),y-20,x(end)-x(start),40,"card "+tone,7);
+    g.text(74,y+44,i ? "子span" : "親span",{size:19,tone:"muted"});
+  });
+  const route = `M${x(0)} 247H${x(30)}V371H${x(100)}V495H${x(425)}V371H${x(455)}V247H${x(480)}`;
+  g.route(route,{tone:"good",move:true,duration:3600});
+  g.text(x(245),213,"注文 APIの完了を待つ",{size:22,tone:"info",align:"middle"});
+  g.text(x(254),337,"決済 Bの応答を待つ",{size:22,tone:"good",align:"middle"});
+  g.text(x(253),462,"決済 Bで待ち時間が長い",{size:22,tone:"warn",align:"middle"});
+  g.footer("バーは開始から終了までのspan。点は同じ要求の処理を時系列で追う");
+}
+
+function drawLogTimeline(g) {
+  g.frame(42,112,1316,540,"MeshAccessLog · 同じ要求IDの記録を時刻で照合");
+  const centers = [236,700,1164];
+  const nodes = [
+    ["決済 B の受信 Envoy", "425 ms", "注文のID · TLS 1.3", "503 / FI（障害注入）"],
+    ["注文の送信 Envoy", "455 ms", "宛先 · 決済 B", "上流の応答 · 503"],
+    ["公開 Gateway", "480 ms", "公開APIの応答を記録", "クライアントへ · 503"]
+  ];
+  g.badge(69,162,"要求ID …r17");
+  g.text(1314,187,"時刻は同じ開始時点からの経過（説明用）",{size:22,tone:"muted",align:"end"});
+  nodes.forEach(([title,at,key,value],j)=>{
+    const center=centers[j], left=center-178;
+    g.rect(left,241,356,81,"card "+(j===0?"warn":"info"));
+    g.text(center,292,title,{size:25,align:"middle"});
+    g.route(`M${center} 322V449`,{tone:"info",dashed:true,thin:true});
+    g.text(center+15,389,"ログに記録",{size:20,tone:"info"});
+    g.add(`<g data-appear="${[430,1530,2660][j]}">`);
+    g.rect(left,452,356,149,"card",10);
+    g.text(left+21,490,at+" · …r17",{size:22,tone:"info",mono:true});
+    g.text(left+21,531,key,{size:22});
+    g.text(left+21,570,value,{size:21,tone:j===0?"warn":"muted"});
+    g.add("</g>");
+  });
+  g.route("M414 281H522",{tone:"warn",move:true,delay:620,duration:720});
+  g.route("M878 281H986",{tone:"warn",move:true,delay:1740,duration:690});
+  g.footer("発生時刻・要求ID・記録元を揃えると、503がどこで生まれ、どう返ったかを説明できる");
+}
+
+function drawKubernetesDependencies(g) {
+  g.header("送信Envoyから、各宛先の受信Envoyへ", "Kong Mesh · 1クラスタ");
+  g.frame(45,208,502,283,"注文 Pod");
+  g.frame(842,113,511,210,"在庫 Pod");
+  g.frame(842,407,511,210,"決済 Pod");
+  actor(g,"order",78,294,207,102,"注文");
+  actor(g,"order-proxy",366,310,143,75,"Envoy","info");
+  actor(g,"stock-proxy",881,179,138,75,"Envoy","info");
+  actor(g,"stock",1113,167,195,99,"在庫");
+  actor(g,"payment-proxy",881,473,138,75,"Envoy","info");
+  actor(g,"payment",1113,461,195,99,"決済");
+  g.route("M285 347H366",{tone:"info",move:true,duration:340});
+  g.route("M509 347H692",{tone:"info",arrow:false,move:true,delay:340,duration:540});
+  g.add('<circle cx="692" cy="347" r="8" fill="#8de0ed"/>');
+  g.route("M692 347V217H881",{tone:"good",move:true,delay:880,duration:660});
+  g.route("M692 347V511H881",{tone:"info",move:true,delay:1600,duration:720});
+  g.route("M1019 217H1113",{tone:"good",move:true,delay:1540,duration:330});
+  g.route("M1019 511H1113",{tone:"info",move:true,delay:2320,duration:330});
+  g.text(665,180,"在庫への接続",{size:24,tone:"good",align:"middle"});
+  g.text(657,563,"決済への接続",{size:24,tone:"info",align:"middle"});
+  g.footer("送信Envoyが接続ごとに方針を適用し、受信Envoyが許可された要求をアプリへ渡す");
+}
+
+function drawGatewayMesh(g,i) {
+  g.header("外部アクセスとサービス間通信を一つのクラスタで扱う","Kong Gateway ＋ Kong Mesh");
+  g.frame(249,111,1105,528,"Kubernetes クラスタ");
+  g.frame(642,149,687,446,"East–West · Kong Mesh",true);
+
+  g.text(42,272,"North–South",{size:24,tone:"good"});
+  g.text(42,306,"外部からのアクセス",{size:20,tone:"muted"});
+  actor(g,"buyer",42,325,141,70,"購入者","good");
+  g.frame(272,256,339,199,"Kong Gateway Pod");
+  actor(g,"edge",286,320,195,80,"Kong Gateway","good");
+  actor(g,"edge-proxy",505,333,91,54,"Proxy","info");
+  g.text(288,432,"公開 TLS・利用者認証",{size:20,tone:"good"});
+  g.text(218,340,"HTTPS",{size:19,tone:"good",align:"middle"});
+
+  g.frame(662,256,303,199,"注文 Pod");
+  actor(g,"order-proxy",684,328,112,66,"Proxy","info");
+  actor(g,"order",825,318,125,86,"注文 API","",23);
+  g.frame(1049,190,265,101,"在庫 Pod");
+  actor(g,"stock-proxy",1063,230,103,46,"Proxy","info");
+  actor(g,"stock",1194,230,105,46,"在庫");
+  g.frame(1049,450,265,101,"決済 Pod");
+  actor(g,"payment-proxy",1063,489,103,46,"Proxy","info");
+  actor(g,"payment",1194,489,105,46,"決済");
+
+  g.route("M183 360H286",{tone:"good",move:true,duration:500});
+  g.route("M481 360H505",{tone:"info",move:true,delay:500,duration:270});
+  g.route("M596 360H684",{tone:"info",move:true,delay:770,duration:600});
+  g.route("M796 349H825",{tone:"info",move:true,delay:1370,duration:290});
+  g.route("M825 383H796",{tone:"info",move:true,delay:1660,duration:270});
+  g.route("M740 394V473H1003",{tone:"info",arrow:false,move:true,delay:1930,duration:800});
+  g.add('<circle cx="1003" cy="473" r="7" fill="#8de0ed"/>');
+  g.route("M1003 473V253H1063",{tone:"info",move:true,delay:2730,duration:750});
+  g.route("M1003 473V512H1063",{tone:"info",move:true,delay:3170,duration:460});
+  g.route("M1166 253H1194",{tone:"info",move:true,delay:3480,duration:320});
+  g.route("M1166 512H1194",{tone:"info",move:true,delay:3630,duration:320});
+  g.text(841,507,"注文のIDで接続",{size:21,tone:"info",align:"middle"});
+  g.text(662,568,"Mesh mTLS・ワークロード認可",{size:22,tone:"info"});
+  if (i===3) g.badge(268,560,"AI Proxy搭載時も同じ公開入口");
+  g.footer(i===3 ? "独立したAI Gateway 2.xのMesh統合は、対応する構成を別途確認する"
+    : "外部からの利用者認証はKong Gateway。注文から在庫・決済への接続はKong Meshで管理する");
+}
+
+function drawObservation(g, i) {
+  i += 1;
+  g.header("同じ注文を、メトリクス・トレース・ログで追う", "説明用の観測例");
+  if (i === 4) {
+    const items = [
+      ["身元・信頼・認可", "誰がどこへ接続できるか", ["MeshIdentity / MeshTrust / MeshTLS", "MeshTrafficPermission"]],
+      ["経路・負荷分散", "どの宛先へ送るか", ["MeshHTTPRoute / MeshTCPRoute", "MeshLoadBalancingStrategy"]],
+      ["耐障害性・負荷制御", "どこまで待ち、何を保護するか", ["MeshTimeout / MeshRetry", "MeshCircuitBreaker / MeshRateLimit"]],
+      ["障害試験", "どんな失敗を再現するか", ["MeshFaultInjection"]],
+      ["可観測性", "どの区間で何が起きたか", ["MeshMetric / MeshTrace / MeshAccessLog"]]
+    ];
+    items.forEach(([label, question, ids], row) => {
+      const y = 89 + row * 112;
+      g.rect(42, y, 1316, 100, "card");
+      g.text(66, y + 40, label, { size: 29, tone: "good" });
+      g.text(66, y + 74, question, { size: 23, tone: "muted" });
+      g.text(565, y + (ids.length === 2 ? 40 : 61), ids, { size: 23, mono: true });
+    });
+    g.footer("方針を選ぶときは、適用する区間と結果を確かめる指標を決める");
+    return;
+  }
+  if (i === 5) {
+    [
+      ["認証後に拒否", "受信側で認可拒否", "403 / RBAC", ["peer の ID を確認", "MeshTrafficPermission を照合"], "info"],
+      ["依存先の異常", "決済 B に障害を注入", "503 / B の受信 Envoy", ["注入設定と時刻を確認", "呼び出し側の判定と照合"], "bad"],
+      ["呼び出し側の上限", "接続・保留の超過分を拒否", "送信 Envoy の超過", ["保留・接続の統計を確認", "健全な宛先の容量と照合"], "warn"]
+    ].forEach(([label, title, evidence, notes, tone], col) => {
+      const x = 42 + col * 440;
+      g.frame(x, 155, 420, 430, label);
+      g.text(x + 20, 254, title, { size: 26 });
+      g.badge(x + 20, 290, evidence, tone);
+      g.text(x + 20, 404, notes, { size: 23, tone: "muted" });
+    });
+    g.text(43,640,"方針で出力を揃え、失敗した区間と調査を担当するチームを特定", {size:24,tone:"good"});
+    g.footer("Kong MeshがProxyの観測を共通化。観測基盤に出力してチーム横断で追跡できる");
+    return;
+  }
+  if(i===2){
+    drawTraceTimeline(g);
+    return;
+  }
+  if(i===3){
+    drawLogTimeline(g);
+    return;
+  }
+  g.frame(42, 112, 1316, 533, "MeshMetric · 区間を絞る");
+  if (i === 1) {
+    observations.forEach(([name, status, tone], row) => {
+      const y = 249 + row * 125;
+      g.text(72, y, name, { size: 26 });
+      g.text(1300, y, status, { size: 24, tone, align: "end" });
+      const line = row === 1 ? `M430 ${y + 3}l95 0 65 -11 70 6 65 -54 60 35 65 -68 50 14 73 -20`
+        : `M430 ${y+3}l95 -2 65 4 70 -5 65 5 60 -4 65 2 50 -2 73 0`;
+      g.route(line, { tone, arrow: false, move: row === 1, duration: 1000 });
+    });
+  }
+  g.footer("メトリクスは集計。悪化した接続区間を特定する");
+}
+
+const resilience = [
+  page("inject", "レジリエンス / 障害試験", "Fault Injectionで障害時の挙動を確かめる", [
+    policy("meshfaultinjection", "MeshFaultInjection"), [docs + "migrate-policies-to-3/", "3.x ポリシー移行"]
+  ], [
+    scene("正常時を記録する", "同じ決済 API を提供する A・B にテスト注文を送る。注文の待ち時間、失敗率、各宛先への試行先を基準として記録する。", [
+      ["対象", "検証環境の注文サービス → 決済 A / B"], ["比較", "リクエストの条件・量を揃える"]
+    ]),
+    scene("決済 B の一部だけを遅らせる", "MeshFaultInjection を B の受信側に適用し、選んだ割合の HTTP 要求に遅延を入れる。A は正常なまま、注文全体で増える待ち時間を追う。", [
+      ["適用箇所", "決済 B の受信 Envoy"], ["見るもの", "応答時間と呼び出し側のタイムアウト"]
+    ]),
+    scene("遅延を外し、B の一部を 503 にする", "障害の種類を切り替え、B の受信 Envoy が一部に 503 を返す。アプリの決済処理に試験用コードを加えず、呼び出し側の失敗時の挙動を確かめられる。", [
+      ["適用箇所", "決済 B の受信 Envoy"], ["次頁への条件", "注入の割合と注文負荷を固定し、保護前後の待ち時間・失敗率・試行を比べる"]
+    ])
+  ], (g, i) => drawPayment(g, "inject", i)),
+  page("protect", "レジリエンス / 障害保護", "Circuit Breakerで障害の波及を抑える", [
+    policy("meshcircuitbreaker", "MeshCircuitBreaker"), policy("meshtimeout", "MeshTimeout"), policy("meshretry", "MeshRetry")
+  ], [
+    scene("同じ 503 を保護前の経路に流す", "注文側が異常な決済 B に送り続けると、利用者の失敗や待ち時間につながる。まずは6頁目と同じ条件で比較の起点を揃える。", [
+      ["故障条件", "決済 B の受信側で一部の HTTP を中断"], ["判断の起点", "注文から見た決済接続"]
+    ]),
+    scene("実トラフィックから異常な宛先を除外", "送信Envoyは、連続失敗が閾値に達したBを候補から一時的に外す。この2台構成では、除外上限を50%に設定して1台の除外を許容する。", [
+      ["設定", "outlierDetection と maxEjectionPercent: 50"], ["観測", "B の除外と A への転送"]
+    ]),
+    scene("正常な宛先への集中にも上限を設ける", "先行要求が決済 A で処理されている。保留上限を超えた新しい要求には、送信 Envoy が注文アプリへ拒否応答を返す。この要求は決済 A へ転送されない。", [
+      ["設定", "MeshCircuitBreaker の connectionLimits"], ["設計条件", "A の余力、時間予算、決済の冪等性"]
+    ]),
+    scene("障害を解除し、B の復帰を観測する", "障害注入を解除し、除外期間を経て B が候補に戻る場面。B への試行、注文の成功率、待ち時間が基準へ近づくかを確認する。", [
+      ["確認", "B の再選択、エラー率、応答時間"], ["観測の粒度", "注文全体と決済区間の両方"]
+    ])
+  ], (g, i) => drawPayment(g, "protect", i)),
+  page("observe", "可観測性 / ポリシー", "Kong Meshの可観測性", [
+    policy("meshmetric", "Metrics"), policy("meshtrace", "Tracing"), policy("meshaccesslog", "Access logs"), [docs + "policies/", "ポリシー一覧"]
+  ], [
+    scene("メトリクスで異常区間を絞る", "データプレーンが出す指標を観測先に集めて、エラー率・待ち時間の変化を接続区間で比較する。例では注文から決済 B への経路に変化が集中する。", [
+      ["信号", "リクエスト数・失敗率・応答時間"], ["運用", "MeshMetric と収集先を設定"]
+    ]),
+    scene("分散トレースで一件の待ち時間を追う", "一件の要求がGatewayから注文、決済へ進み、応答が戻る。上位のspanは処理全体を計測し、子spanの間は依存先を待つ。横軸の時刻は説明用。", [
+      ["条件", "アプリや計装ライブラリがコンテキストを伝播"], ["運用", "MeshTrace とトレース基盤を設定"]
+    ]),
+    scene("三地点のアクセスログを一件の要求につなぐ", "要求IDと応答の完了時刻で三地点の記録を照合する。決済 B の受信 Envoy の503には障害注入を表す FI があり、上流の結果を受け取った注文や公開 Gateway と区別できる。", [
+      ["記録元", "サービス間はMeshAccessLog、公開入口はGatewayのログ"], ["照合", "要求ID、時刻、TLS、Envoyの応答フラグ"]
+    ]),
+    scene("接続のどこを変えるかでポリシーを選ぶ", "到達先、相手のID、待ち時間、失敗時の保護、観測に対応するポリシーを選ぶ。各ポリシーを適用する側と結果を確かめる方法を一緒に決める。", [
+      ["経路", "HTTP / TCP ルーティング、負荷分散"], ["耐障害性", "タイムアウト、再試行、過負荷保護"]
+    ]),
+    scene("Kong Meshの観測を組み合わせて原因を絞る", "三つの観測ポリシーで対象のProxyと出力を揃える。メトリクスで異常区間、トレースで注文一件、ログで拒否したProxyと理由を特定する。チームごとに接続ログを実装する負担も減らせる。", [
+      ["共通化", "MeshMetric・MeshTrace・MeshAccessLog"], ["運用", "収集先を設定し、信号を組み合わせて調査"]
+    ])
+  ], drawObservation)
+];
+
+
+
+// Preserve the business entities while changing the framing and scale between scenes.
+function actor(g, key, x, y, w, h, label, tone = "", fontSize) {
+  g.add(`<g data-actor="${key}">`);
+  g.rect(x,y,w,h,"card "+tone,13);
+  const size = fontSize ?? (label === "Kong Gateway" ? 22 : w < 90 ? 18 : w < 115 ? 22 : 29);
+  g.text(x+w/2,y+h/2+Math.round(size/3),label,{size,align:"middle"});
+  g.add("</g>");
+}
+
+function drawApproach(g,i) {
+  if (i === 0 || i === 1) {
+    g.header("業務処理と通信の責務を分ける", "Kubernetes · Pod間通信");
+    g.frame(54,161,470,392,"注文 Pod");
+    g.frame(879,116,466,225,"在庫 Pod");
+    g.frame(879,379,466,225,"決済 Pod");
+    actor(g,"order",94,289,228,111,"注文");
+    actor(g,"stock",1065,184,237,90,"在庫");
+    actor(g,"payment",1065,448,237,90,"決済");
+    [[380,308,"order-proxy"],[912,199,"stock-proxy"],[912,463,"payment-proxy"]].forEach(([x,y,key])=>actor(g,key,x,y,115,62,"Proxy","info"));
+    g.route("M322 338H380",{tone:"good",move:true,duration:300});
+    g.route("M495 328H646Q668 328 668 303V255Q668 230 694 230H912",{tone:"good",move:true,delay:300,duration:700});
+    g.route("M495 353H646Q668 353 668 380V467Q668 494 694 494H912",{tone:i?"info":"good",move:true,delay:590,duration:750});
+    g.route("M1027 230H1065",{tone:"good",move:true,delay:1000,duration:270});
+    g.route("M1027 494H1065",{tone:i?"info":"good",move:true,delay:1340,duration:270});
+    g.text(75,507,"業務ロジック", {size:25,tone:"muted"});
+    g.text(549,414,"通信経路", {size:25,tone:"info"});
+    if (i===1) {
+      g.text(710,198,"在庫へ", {size:23,tone:"good"});
+      g.text(709,462,"決済へ", {size:23,tone:"info"});
+      g.text(570,585,"Proxy群が通信を受け持つ", {size:23,tone:"info"});
+    }
+    g.footer(i ? "注文が在庫と決済を呼ぶたびに、同じPod内のProxyが相手PodのProxyへ接続する"
+      : "注文・在庫・決済は業務を処理。接続先、認証、タイムアウトは通信の仕組みに委ねる");
+    return;
+  }
+  if (i === 2) {
+    g.header("接続ごとに通信ルールを適用", "同じ注文から二つの宛先へ");
+    g.frame(55,223,445,293,"注文 Pod");
+    actor(g,"order",87,313,210,97,"注文");
+    actor(g,"order-proxy",352,327,112,68,"Proxy","info");
+    g.route("M297 361H352",{tone:"good",move:true,duration:290});
+    g.route("M464 347H586V236H779",{tone:"good",move:true,delay:290,duration:630});
+    g.route("M464 377H586V498H779",{tone:"info",move:true,delay:590,duration:650});
+    g.frame(749,129,592,214,"在庫への接続");
+    g.frame(749,390,592,214,"決済への接続");
+    actor(g,"stock-proxy",779,203,113,66,"Proxy","info");
+    actor(g,"payment-proxy",779,465,113,66,"Proxy","info");
+    actor(g,"stock",1087,200,207,75,"在庫");
+    actor(g,"payment",1087,462,207,75,"決済");
+    g.route("M892 236H1087",{tone:"good",move:true,delay:920});
+    g.route("M892 498H1087",{tone:"info",move:true,delay:1240});
+    g.rect(77,106,388,78,"card info",10);
+    g.text(96,155,"基盤が通信ポリシーを設定",{size:25,tone:"info"});
+    g.route("M271 184V202H409V327",{tone:"info",dashed:true,thin:true});
+    g.route("M465 146H655V182H835V203",{tone:"info",dashed:true,thin:true});
+    g.route("M655 182V439H835V465",{tone:"info",dashed:true,thin:true});
+    g.text(783,310,"例 · 在庫には短い待ち時間を適用", {size:24,tone:"good"});
+    g.text(783,573,"例 · 決済は送信元の身元を確認", {size:24,tone:"info"});
+    g.footer("基盤が各Proxyへ通信ルールを設定し、Proxyが該当する接続で適用する");
+    return;
+  }
+  g.header("通信経路に観測を置く", "アプリとネットワークの責務");
+  g.frame(54,236,460,190,"注文 Pod");
+  g.frame(844,111,498,153,"在庫 Pod");
+  g.frame(844,339,498,153,"決済 Pod");
+  actor(g,"order",82,300,175,80,"注文");
+  actor(g,"order-proxy",332,311,124,58,"Proxy","info");
+  actor(g,"stock-proxy",872,169,124,58,"Proxy","info");
+  actor(g,"stock",1086,158,213,80,"在庫");
+  actor(g,"payment-proxy",872,397,124,58,"Proxy","info");
+  actor(g,"payment",1086,386,213,80,"決済");
+
+  g.route("M257 340H332",{tone:"info",move:true,duration:300});
+  g.route("M456 340H675",{tone:"info",arrow:false,move:true,delay:300,duration:490});
+  g.add('<circle cx="675" cy="340" r="7" fill="#8de0ed"/>');
+  g.route("M675 340V198H872",{tone:"good",move:true,delay:790,duration:700});
+  g.route("M675 340V426H872",{tone:"info",move:true,delay:1260,duration:660});
+  g.route("M996 198H1086",{tone:"good",move:true,delay:1490,duration:310});
+  g.route("M996 426H1086",{tone:"info",move:true,delay:1920,duration:310});
+
+  g.frame(397,545,686,113,"接続時に得られる信号");
+  g.route("M394 369V464H270V604H397",{tone:"info",dashed:true,thin:true,move:true,delay:1650,duration:680});
+  g.route("M934 455V545",{tone:"info",dashed:true,thin:true,move:true,delay:2120,duration:400});
+  ["誰が接続したか","どこで待ったか","結果は何だったか"].forEach((label,j)=>{
+    g.text(425+j*213,623,label,{size:20});
+  });
+  g.footer("アプリが業務を処理し、通信経路に置いたProxyが接続とその観測を担う");
+}
+
+function drawKubernetes(g,i) {
+  if (i === 0) {
+    g.header("対象Podが起動する前にEnvoyを追加", "Kong Mesh · Kubernetes");
+    g.frame(59,128,1281,475,"Kubernetesクラスタ");
+    g.node(91,278,271,139,"API Server",["Pod作成を受け付ける"],"");
+    g.node(467,259,339,173,"注入Webhook",["対象か判定","Envoyコンテナを追加"],"info");
+    g.frame(945,219,350,252,"新しいPod");
+    actor(g,"order",976,300,170,97,"アプリ");
+    actor(g,"order-proxy",1170,321,101,55,"Envoy","info");
+    g.route("M362 350H467",{tone:"info",move:true});
+    g.route("M806 350H945",{tone:"info",move:true,delay:500});
+    g.footer("名前空間などで注入対象を決める。対象Podの作成時にサイドカーが入る");
+    return;
+  }
+  if (i === 1) {
+    g.header("Podのネットワークで通信をEnvoyへ転送", "透過プロキシ");
+    g.frame(49,151,1259,431,"注文 Pod · 共有ネットワーク名前空間");
+    actor(g,"order",117,307,238,103,"注文アプリ");
+    g.block(439,252,321,216,"ネットワーク規則","透過リダイレクト",["対象ポートと通信を捕捉"],"info");
+    actor(g,"order-proxy",870,310,185,94,"Envoy","info");
+    g.route("M355 352H439",{tone:"good",move:true,duration:320});
+    g.route("M760 352H870",{tone:"good",move:true,delay:340,duration:440});
+    g.route("M1055 352H1356",{tone:"good",move:true,delay:780,duration:650});
+    g.text(1220,320,"在庫・決済へ", {size:23,tone:"good",align:"middle"});
+    g.footer("アプリは通常のサービス宛先を使う。ネットワーク規則が対象通信をEnvoyに渡す");
+    return;
+  }
+  if (i === 2) {
+    g.header("Kubernetesの情報とMeshポリシーをEnvoy設定に変換", "Control Plane → Data Plane");
+    g.block(46,143,392,170,"発見","Service / Pod",["宛先とワークロード情報"],"");
+    g.block(46,352,392,170,"方針","MeshのCRD",["Identity・許可・経路など"],"");
+    g.block(534,233,349,213,"設定生成","Zone CP",["ローカルの設定を合成"],"info");
+    actor(g,"order-proxy",1090,132,230,82,"注文 Envoy","good");
+    actor(g,"stock-proxy",1090,286,230,82,"在庫 Envoy","good");
+    actor(g,"payment-proxy",1090,440,230,82,"決済 Envoy","good");
+    g.route("M438 230H475V303H534",{tone:"info",dashed:true,move:true});
+    g.route("M438 434H475V366H534",{tone:"info",dashed:true,move:true,delay:150});
+    g.route("M883 327H988V173H1090",{tone:"info",dashed:true,move:true,delay:550});
+    g.route("M988 327H1090",{tone:"info",dashed:true,move:true,delay:550});
+    g.route("M988 327V481H1090",{tone:"info",dashed:true,move:true,delay:550});
+    g.text(906,302,"xDS", {size:25,tone:"info"});
+    g.footer("Kong Meshでは一つのZone CPが宛先発見と方針を取り込み、各Envoyへ配信する");
+    return;
+  }
+  drawKubernetesDependencies(g);
+}
+
+function drawCoexistence(g,i) {
+  if (i>=2){
+    drawGatewayMesh(g,i);
+    return;
+  }
+  g.header("Kong Gatewayで公開API、Kong Meshで内部の依存関係を管理", "同じKubernetesクラスタ");
+  g.frame(339,110,1017,513,"Kubernetes");
+  g.frame(687,176,632,393,"サービス間通信 · East–West",true);
+  g.node(55,306,225,99,"購入者",["公開 HTTPS"],"");
+  g.node(374,298,270,113,"Kong Gateway",["公開TLS・利用者認証"],"good");
+  actor(g,"order",752,307,212,103,"注文 API","info");
+  actor(g,"stock",1147,230,134,83,"在庫","info");
+  actor(g,"payment",1147,415,134,83,"決済","info");
+  g.route("M280 355H374",{tone:"good",move:i<=2,duration:530});
+  {
+    g.route("M644 355H752",{tone:"good",move:true,delay:530,duration:540});
+    g.route("M964 339H1012V271H1147",{tone:"base",dashed:true});
+    g.route("M964 374H1012V456H1147",{tone:"base",dashed:true});
+    g.text(762,541,"Meshが内部接続の方針を適用",{size:22,tone:"info"});
+  }
+  g.text(374,450,"公開入口 · North–South",{size:24,tone:"good"});
+  if(i===0) {
+    g.rect(361,179,296,49,"pill",22);
+    g.text(509,211,"Gateway APIで入口を定義",{size:20,tone:"info",align:"middle"});
+    g.route("M509 228V298",{tone:"info",dashed:true,move:true,delay:120});
+  }
+  g.footer("既存の公開ホスト名・証明書・利用者認証をKong Gatewayで維持できる");
+}
+
+function drawProblem(g,i) {
+  g.header("公開APIからクラスタ内の依存先まで","Kubernetesの注文サービス");
+  g.frame(333,136,1013,479,"業務サービス");
+  g.node(42,306,244,114,"公開 API 入口",["利用者の要求を受ける"],"info");
+  g.frame(362,260,296,233,"注文 Pod");
+  actor(g,"order",384,320,172,74,"注文","good");
+  g.route("M286 359H384",{tone:"info",move:i===0});
+  if(i>0){
+    g.frame(995,155,326,186,"在庫 Pod");
+    g.frame(995,393,326,186,"決済 Pod");
+    actor(g,"stock",1038,193,172,74,"在庫");
+    actor(g,"payment",1038,445,172,74,"決済",i>=2?"warn":"");
+    g.route("M556 345H754V229H1038",{tone:"good",move:i===1||i===2});
+    g.route("M556 374H754V483H1038",{tone:i>=2?"warn":"good",move:i===1||i===2,delay:340});
+    if(i===2||i===3){
+      g.route("M1038 505H709V389H556",{tone:"warn",dashed:true,move:i===2,delay:1160,duration:620});
+      g.text(856,550,"遅延した応答",{size:23,tone:"warn",align:"middle"});
+    }
+  }
+  if(i===3){
+    ["どこで待ったか","誰が呼んだか","影響がどこまで広がったか"].forEach((question,j)=>{
+      const x=42+445*j;
+      g.rect(x,631,424,37,"pill",10);
+      g.text(x+212,656,question,{size:21,tone:"info",align:"middle"});
+    });
+  }
+  if(i===4){
+    g.text(384,452,"接続先・証明書",{size:23,tone:"warn"});
+    g.text(1038,302,"通信ログの形式",{size:23,tone:"warn"});
+    g.text(1038,554,"タイムアウト・再試行",{size:23,tone:"warn"});
+    g.text(375,570,"各チームの接続設定と証跡を、横断して運用したい",{size:23,tone:"info"});
+  }
+  g.footer([
+    "公開API入口が注文を受け、注文サービスへ渡す",
+    "利用者からは一件の注文でも、業務上は別々の内部接続に依存する",
+    "公開入口の遅延を手がかりに、どの内部接続で待ったかを調べる",
+    "遅延の原因、相手の身元、障害の範囲は、接続区間を追うと把握できる",
+    "通信を共通に扱えるように、次頁ではアプリと接続の責務を分ける"
+  ][i]);
+}
+
+const introduction = [
+  page("orders","導入の課題","サービス間通信の運用課題",[ [docs+"architecture-overview/","Kong Meshの構成"] ],[
+    scene("公開入口が一件の注文を受ける","公開API入口はリクエストを注文サービスへ渡す。ここから注文の業務処理が始まる。",[["公開入口","クライアントと公開APIを結ぶ"]]),
+    scene("注文は在庫と決済に依存する","注文サービスは在庫の引当と決済のために、クラスタ内の別々のPodに接続する。",[["観測対象","注文→在庫、注文→決済の各区間"]]),
+    scene("決済が遅れると注文全体が待つ","決済への接続や応答に時間がかかると、利用者が待つ。再試行が重なると正常な注文にも波及することがある。",[["調査","注文全体の遅延と決済区間の遅延を対応させる"]]),
+    scene("内部の区間ごとに原因を調べる","公開入口の応答時間から調査を始め、どの内部接続で待ち、どのサービスが再試行したかを絞る。接続相手のIDも確認したい。",[["必要な手がかり","呼出元・宛先・時間・応答の理由"]]),
+    scene("通信の運用をサービス横断で揃えたい","接続先、証明書、タイムアウト、ログがアプリやチームごとに別管理だと、変更と原因調査が各サービスに広がる。次頁で同じ配置に共通の通信処理を加える。",[["期待","業務ロジックを保ち、通信方針と証跡を共通に管理"]])
+  ],drawProblem),
+  page("mesh","概念","Service Meshのアプローチ",[],[
+    scene("アプリと、接続・ポリシーの適用を分ける","前頁の三つのサービスを、業務処理と通信処理が見える位置に移す。各Podの同居Proxyを経由することで、接続先や認証、タイムアウトを業務コードから分けて扱える。",[["アプリ","注文・在庫・決済の業務処理"],["接続の責務","Proxyがサービスへの接続を代理"]]),
+    scene("注文から在庫へ、次に決済へ","アプリが要求を出すと同居Proxyが受け持ち、相手PodのProxyへ接続する。受信側のProxyは認められた要求を相手のアプリへ渡す。",[["経路","アプリ → 同じPodのProxy → 相手PodのProxy → アプリ"]]),
+    scene("接続先によって適用する方針が変わる","画面を在庫と決済の接続へ寄せる。在庫には待機時間の方針、決済には身元を確認する方針を指定できる。Proxy群が実際の通信を処理する部分に当たる。",[["担当","基盤・SREは待ち時間と再試行、セキュリティ担当は身元と許可を定義"]]),
+    scene("同じ通信経路から観測情報を得る","通信を処理するProxyから、相手の身元、応答時間、失敗の理由を集められる。各サービスで調査用の通信ログを書く作業を減らし、区間を横断して原因を追える。",[["得られること","セキュリティ、接続の信頼性、観測を業務処理と分離"]])
+  ],drawApproach),
+  page("technical","Kubernetesでの実装","Kong Meshの技術構成",[ [docs+"architecture-overview/","アーキテクチャ"],[docs+"konnect/","Konnectの構成"] ],[
+    scene("対象Podの作成時にEnvoyを注入する","Kong MeshのKubernetes構成では、注入対象として設定したPodにEnvoyサイドカーが追加される。PodのアプリとEnvoyは同じネットワーク名前空間を共有する。",[["配置","注文・在庫・決済にそれぞれ1つのEnvoy"]]),
+    scene("透過的にメッシュ対象の通信を捕捉する","Pod内の透過的なリダイレクトが対象の送信と受信をEnvoyに渡す。アプリは通常のサービス宛先を使い、Envoyが接続を代理する。",[["対象","透過プロキシに取り込まれるポート・通信"]]),
+    scene("Zone control planeが各Envoyに設定を配る","Zone CPがKubernetesからサービスとPodを把握し、MeshのCRDで定義した方針と合わせて設定を生成する。同じZone CPがxDSで各Envoyへ届けるので、各サービスが宛先や通信方針を個別に配る作業を減らせる。",[["設定の宛先","各PodのEnvoy。Podやアプリ自体の制御はKubernetes"]]),
+    scene("アプリからアプリまでの実経路を追う","注文アプリの要求を送信Envoyが受け、在庫と決済の受信Envoyへ届ける。受信Envoyは許可された通信を各アプリへ渡す。",[["データ経路","アプリ→送信Envoy→受信Envoy→アプリ"]])
+  ],drawKubernetes)
+];
+
+function drawSecurity(g, i) {
+  g.header("同じ orders に、異なる ServiceAccount から接続", "受信側 Envoy で認証と認可");
+  g.frame(42, 126, 452, 204, "checkout Pod");
+  g.frame(42, 369, 452, 204, "report Pod");
+  g.frame(912, 126, 446, 450, "orders Pod");
+  const allowed = i > 1;
+  if (i > 0) {
+    g.route("M452 238H724Q755 238 774 264L804 304H934", { tone: i === 1 ? "info" : "good", move: true });
+    g.route("M452 480H724Q755 480 774 451L804 410H934", { tone: i === 1 ? "info" : "bad", move: true, delay: 360 });
+    g.text(522, 214, i === 1 ? "証明書を提示" : "mTLS · checkout", { size: 25, tone: i === 1 ? "info" : "good" });
+    g.text(522, 516, i === 1 ? "証明書を提示" : "mTLS · report", { size: 25, tone: i === 1 ? "info" : "bad" });
+    if (i === 1) {
+      g.route("M934 331H796L747 266H452", { tone: "info", dashed: true, move: true, delay: 780 });
+      g.route("M934 382H796L751 455H452", { tone: "info", dashed: true, move: true, delay: 1000 });
+    }
+  }
+  g.node(63, 181, 389, 117, "checkout → Envoy", ["ID …/ns/shop/sa/checkout"], "good");
+  g.node(63, 425, 389, 117, "report → Envoy", ["ID …/ns/shop/sa/report"], "info");
+  g.node(934, 254, 386, 181, "受信 Envoy", [
+    i === 0 ? "orders の証明書を保持" : i === 1 ? "信頼 CA と相手の ID を検証" : "checkout を許可",
+    i > 1 ? "report は認証後に拒否" : "URI SAN がワークロードの ID"
+  ], allowed ? "good" : "info");
+  if (allowed) {
+    g.route("M1127 435V467", { tone: "good", move: true, delay: 780 });
+    g.stop(966, 410);
+    g.node(967, 467, 321, 77, "orders アプリ", [], "good");
+  }
+  if (i === 3) {
+    g.badge(42, 610, "TLS 版と peer URI SAN", "info");
+    g.badge(385, 610, "403 / RBAC 拒否理由", "bad");
+    g.badge(725, 610, "アプリへの到達を照合", "good");
+  }
+  g.footer("証明書で接続相手を確認し、受信側のポリシーで通信を判定する");
+}
+
+const identity = [
+  page("identity", "セキュリティ / ワークロード ID", "Workload IDとmTLS", [policy("meshidentity", "MeshIdentity"), [docs + "policies/meshtrafficpermission/#validating-authorization", "認可の検証"]], [
+    scene("サービスに異なるワークロード ID を発行する", "MeshIdentityが指定した発行方式でプロキシがワークロード証明書を取得する。Kubernetesの既定ではSPIFFE IDに名前空間とServiceAccountが入る。証明書を使った接続と更新をプロキシ側で扱える。", [["発行方式を設定", "MeshIdentity"], ["見分け方", "証明書の URI SAN"]]),
+    scene("二つのプロキシが互いを認証する", "送信・受信の Envoy が証明書を提示し、信頼する CA による署名と相手の ID を確認する。アプリ間の区間のうち、プロキシ間が mTLS で保護される。", [["信頼", "MeshTrust で信頼する証明書の束を管理"], ["TLS 条件", "必要に応じて MeshTLS で指定"]]),
+    scene("認証した呼び出し元を、受信側で判定する", "checkout と report は同じ orders 宛てに mTLS で接続できる。受信側は checkout の ID だけに通信を許可し、report の要求をアプリへ渡す前に拒否する。", [["認可", "orders の受信 Envoy に MeshTrafficPermission"], ["結果", "checkout は到達、report は拒否"]]),
+    scene("一件の要求を Envoy とアプリの証拠で照合する", "TLS 版と peer URI SAN で接続相手を確認する。HTTP 403 の応答詳細とアプリ受信ログを合わせると、受信側で拒否されたか判断できる。", [["観測", "TLS 版・相手の ID・RBAC の応答詳細"], ["照合", "要求の識別子とアプリへの到達"]])
+  ], drawSecurity)
+];
+
+
+
+function drawZones(g,i) {
+  if(i===5){
+    g.header("一つの管理面で、本番と検証の方針・信頼を分ける","Multi-mesh");
+    g.node(468,113,464,106,"Control Plane",["Meshごとに異なる方針と信頼を管理"],"info");
+    const meshes=[["本番 Mesh","good"],["検証 Mesh","info"]];
+    meshes.forEach(([name,tone],j)=>{
+      const x=45+671*j;
+      g.frame(x,313,642,268,name,true);
+      g.node(x+25,410,232,103,"注文",["専用のID"],tone);
+      g.node(x+376,410,242,103,"決済",["専用の信頼と許可"],tone);
+      g.route(`M700 219V266H${x+321}V313`,{tone:"info",dashed:true,move:true,duration:680});
+      g.route(`M${x+257} 462H${x+376}`,{tone,move:true,delay:680});
+    });
+    g.footer("zoneは稼働場所。Meshはワークロードの身元・信頼・方針の境界");
+    return;
+  }
+  g.header("二つのzoneを一つの管理面につなぐ", "Kong Mesh 3.x");
+  const external=i===2, remote=i===1||i===4;
+  const leftName=external?"東 zone · クラスタ":"東 zone · Kubernetes";
+  const rightName=external?"外部ネットワーク":"西 zone · Kubernetes";
+  g.node(492,92,416,96,"Global Control Plane",["共通の方針とサービス情報"],"info");
+  g.frame(41,247,635,376,leftName);
+  g.frame(724,247,635,376,rightName,external);
+  g.node(199,302,310,77,"東 Zone CP",[],"info");
+  if (!external) g.node(884,302,315,77,"西 Zone CP",[],"info");
+  g.route("M700 188V211H354V302", {tone:"info",dashed:true,move:i===0});
+  if (!external) g.route("M700 211H1041V302", {tone:"info",dashed:true,move:i===0});
+  g.text(416,204,"KDS", {size:20,tone:"info"});
+  if(!external) g.text(964,204,"KDS", {size:20,tone:"info"});
+  const left=["送信 Envoy", "注文 Pod", 70];
+  const local=[external?"zone egress":"決済 · 東", external?"Mesh mTLSを終端":i===4?"利用可能な宛先なし":remote?"通常のローカル宛先":"受信 Envoy", 418];
+  const ingress=["zone ingress","mTLSを転送",757];
+  const backend=["決済 · 西","受信 Envoy",1097];
+  if(i===0){
+    g.node(161,473,381,110,"東のProxy群",["ワークロード・zone proxy"],"good");
+    g.node(849,473,381,110,"西のProxy群",["ワークロード・zone proxy"],"good");
+    g.route("M354 379V473",{tone:"info",dashed:true,move:true,delay:610});
+    g.route("M1041 379V473",{tone:"info",dashed:true,move:true,delay:610});
+    g.text(374,441,"xDS", {size:20,tone:"info"});
+    g.text(1061,441,"xDS", {size:20,tone:"info"});
+  } else {
+    g.node(left[2],454,234,109,left[0],[left[1]],"good");
+    g.node(local[2],454,232,109,local[0],[local[1]],remote?"dim":external?"warn":"good");
+    g.route("M354 379V413H187V454",{tone:"info",dashed:true,thin:true});
+    g.route("M354 413H534V454",{tone:"info",dashed:true,thin:true});
+    g.text(373,406,"xDS", {size:18,tone:"info"});
+    if (external) {
+      g.node(917,454,375,109,"外部の決済サービス",["登録先 · MeshExternalService"],"warn");
+      g.route("M304 507H418",{tone:"good",move:true});
+      g.route("M650 507H917",{tone:"warn",move:true,delay:460,duration:720});
+      g.text(787,486,"外部側の接続",{size:19,tone:"warn",align:"middle"});
+    } else {
+      g.node(ingress[2],454,255,109,ingress[0],[ingress[1]],remote?"info":"dim");
+      g.node(backend[2],454,235,109,backend[0],[backend[1]],remote?"good":"dim");
+      g.route("M1041 379V413H884V454",{tone:"info",dashed:true,thin:true});
+      g.route("M1041 413H1214V454",{tone:"info",dashed:true,thin:true});
+      g.text(1060,406,"xDS",{size:18,tone:"info"});
+      if (remote) {
+        g.route("M187 563V599H884V563",{tone:"good",move:true,duration:900});
+        g.route("M1012 506H1097",{tone:"good",move:true,delay:900});
+        g.text(545,592,"ワークロード間 mTLS",{size:21,tone:"good",align:"middle"});
+      } else {
+        g.route("M304 507H418",{tone:"good",move:true});
+      }
+    }
+  }
+  if(i===3||i===4)g.badge(42,635,"MeshMultiZoneService · 東西で同じ宛先名");
+  g.footer([
+    "Globalとzoneは宛先と方針を同期し、各Zone CPがローカルのProxyへ設定を配る",
+    "西のzone ingressで転送し、宛先の受信EnvoyがTLSを終端・認可する",
+    "egressを使う構成では、ここでMesh mTLSを終端し、外部へ別の接続を張る",
+    "共通名で呼び、利用可能なローカルの決済を優先する",
+    "切替の条件はリモートへの到達、CAの相互信頼、受信先のID許可"
+  ][i]);
+}
+
+function drawVMSteps(g,i){
+  if(i===0||i===3){
+    drawVM(g,i===3?2:0);
+    return;
+  }
+  g.header(i===1?"VMでプロキシを起動し、zoneに登録":"OSが通信をProxyに渡し、Proxyが接続する","Universal · ホストで行う作業");
+  if(i===1){
+    g.frame(45,169,934,434,"VM / ベアメタル");
+    g.block(78,264,347,234,"1 · 起動設定","Dataplaneの定義",["アプリのアドレスとポート","登録用の認証情報"],"info");
+    g.block(547,264,362,234,"2 · プロセス","kuma-dp → Envoy",["ホストで起動・監視・更新","Zone CPへ接続"],"good");
+    g.node(1087,329,244,98,"Zone CP",[],"info");
+    g.route("M425 378H547",{tone:"good",move:true});
+    g.route("M909 378H1087",{tone:"info",dashed:true,move:true,delay:480});
+    g.footer("KubernetesのPod注入に相当する配備・設定を、VM側の手順として整える");
+  }else{
+    g.frame(47,161,1061,441,"VM内の処理");
+    g.node(86,306,231,108,"既存アプリ",["近くのProxyを使う"],"");
+    g.node(431,306,258,108,"通信の捕捉",["OS側の転送規則"],"info");
+    g.node(817,306,241,108,"Envoy",["宛先選択・mTLS"],"good");
+    g.node(1175,306,176,108,"宛先",[],"info");
+    g.route("M317 360H431",{tone:"good",move:true,duration:300});
+    g.route("M689 360H817",{tone:"good",move:true,delay:300,duration:300});
+    g.route("M1058 360H1175",{tone:"good",move:true,delay:600,duration:450});
+    g.footer("この透過構成ではOSの転送規則を用意し、Envoyがサービスへの接続を代理する");
+  }
+}
+
+function drawVM(g, i) {
+  g.header("既存VMをMeshに参加させる", "Kubernetesを基本に、Universalを必要な箇所へ");
+  const configure = i===1;
+  g.frame(42,151,641,430,"Kubernetes zone");
+  g.frame(717,151,641,430,"Universal zone · VM / ベアメタル");
+  g.node(224,227,299,87,"Zone CP",[],"info");
+  g.node(897,227,299,87,"Zone CP",[],"info");
+  g.node(90,379,315,128,"注文 Pod",["アプリ + Envoyサイドカー"],"good");
+  g.node(776,379,510,128,"決済を動かす既存VM",["アプリ + 別プロセスのkuma-dp / Envoy"],"good");
+  g.route("M374 314V348H250V379",{tone:"info",dashed:true,move:configure});
+  g.route("M1047 314V379",{tone:"info",dashed:true,move:configure,delay:300});
+  if (i===2) {
+    g.route("M405 460H776",{tone:"good",move:true,duration:920});
+    g.text(596, 435, "宛先zone ingress経由", {size:22,tone:"good",align:"middle"});
+  }
+  g.text(75, 552, "対象Podの作成時に自動注入", {size:23,tone:"info"});
+  g.text(751, 552, configure?"起動・登録・通信捕捉を構成":"ホスト側で起動・監視・更新", {size:23,tone:"warn"});
+  g.footer(["アプリを移設せずに参加できる。Universalのプロキシはホスト側で運用する",
+    "認証情報の配布、プロセスの起動・再起動、通信捕捉、監視・更新をチームが設計する",
+    "共通方針を広げられる。VM側の運用担当と手順を決めてから展開する"][i]);
+}
+
+function drawStack(g,i) {
+  if (i >= 4) {
+    drawCoexistence(g,i-4);
+    return;
+  }
+  g.header("Kong Meshの技術と運用の責務", "通信処理 → 制御 → 製品 → SaaS運用");
+  const layers = [
+    ["Konnect", "Global CPの配置・稼働・更新をKongが担当", "利用者はzoneの接続、ローカル運用と方針の管理を担当", "good"],
+    ["Kong Mesh", "Kumaを基盤に企業向けの配布・運用機能を提供", "例 · MeshOPAの認可、署名付きイメージ、ビルド来歴", "info"],
+    ["Kuma", "Control Planeとして方針をプロキシ設定へ変換", "例 · 宛先とワークロードを把握し、対象Envoyへ設定を配信", "info"],
+    ["Envoy", "Data Planeとして通信を代理し、設定を実行", "例 · TLS、経路選択、認可、メトリクス・ログの生成", "good"]
+  ];
+  const active = [3,2,1,0][i];
+  layers.forEach(([label,title,detail,tone],j)=>{
+    const y=99+137*j;
+    g.rect(42,y,1316,121,active===j?"card "+tone:"card");
+    g.text(67,y+72,label,{size:38,tone});
+    g.text(349,y+48,title,{size:29});
+    g.text(349,y+87,detail,{size:23,tone:"muted"});
+  });
+  g.footer("Kong Meshは企業向けの実装を提供し、KonnectではGlobal CP運用をマネージドにできる");
+}
+
+const gatewaySources = [
+  [docs+"application-ingress/","Kong Gatewayを公開入口にする"],
+  ["https://developer.konghq.com/plugins/ai-proxy/","AI Proxyプラグイン"],
+  ["https://developer.konghq.com/ai-gateway/","AI Gateway 2.x"]
+];
+const product = page("product","技術スタックとKong Gateway","Kong Meshの特徴とKongを選ぶ理由",[
+  [docs+"enterprise/","企業向け機能"],[docs+"konnect/","Konnect"],...gatewaySources
+],[
+  scene("Envoyは通信を代理する","各Envoyが接続を受け持ち、配信された設定を実行する。接続が発生したときにTLS、認可、経路と観測が適用される。",[["責務","Data Planeで通信を処理"]]),
+  scene("KumaがEnvoyへ方針を配る","KumaはOSSのControl Plane。業務チームが使うポリシーを対象Envoyの設定に変換し、ワークロードやサービスの状態に合わせて配る。",[["責務","サービスの把握とプロキシ設定の配信"]]),
+  scene("Kong Meshは企業の運用に必要な機能を加える","Kong MeshはKumaを基盤にした企業向け製品。たとえばMeshOPAで認可方針を適用し、署名付きイメージとビルド来歴で配布物の出所を確認できる。",[["選ぶ理由","メッシュに加え、配布物の検証と企業向けの制御を揃える"]]),
+  scene("KonnectにGlobal Control Planeの運用を任せる","Konnectを使う構成では、KongがGlobal CPの稼働と更新を担当する。運用チームはzoneとEnvoyの更新、接続、証明書の信頼、通信方針に集中できる。",[["選ぶ理由","Global CPの自営を減らし、共通の方針を別zone・VMへ広げられる"]]),
+  scene("Kong Gatewayをクラスタの公開入口に置く","KubernetesのGateway APIで公開リスナーとHTTPRouteを設定し、Kong Gatewayで実際のHTTPS通信を受ける。新規のKubernetes入口ではGateway APIの利用が推奨される。",[["構成例","Gateway APIをKong Operatorで構成"]]),
+  scene("公開入口の契約と利用者認証をGatewayに置く","公開ポートはMeshの受信インターセプトから除外し、Kong Gatewayが直接受ける。利用者の認証、公開ルーティング、利用者単位の流量制限をここで扱う。",[["Gateway","公開TLS・利用者認証・API利用制御"]]),
+  scene("公開APIとサービス間通信を一つのクラスタで運用する","Gatewayが公開APIを受け、Mesh sidecarを通してGatewayのIDで注文に接続する。注文は自身のIDで在庫と決済へ接続し、区間ごとにmTLS、認可、障害対策、観測を適用する。",[["North–South","公開TLS・利用者認証・流量制限"],["East–West","ワークロードの身元と通信方針"]]),
+  scene("AI Gatewayは実行方式を確認する","AI Proxyを搭載したKong Gatewayには同じ入口構成を適用できる。AI Gateway 2.xのKong OperatorによるKubernetes導入はTech Preview。Mesh入口としての対応は公開資料で確認できていない。",[["AIプラグイン","Kong Gateway Podの統合を適用"],["AI Gateway 2.x","Meshサイドカー構成とメーカーサポートを確認する"]])
+],drawStack);
+
+const zones = page("zones","複数zoneへの展開","Multi-zoneの構成と通信経路",[
+  [docs+"multi-zone-architecture/","3.x Multi-zone"],[docs+"mesh-scoped-zone-proxies/","Zone proxy"],[docs+"meshmultizoneservice/","MeshMultiZoneService"]
+],[
+  scene("GlobalとZone Control Planeの役割を確認する","一つのGlobal CPと、東西それぞれのZone CPを置く。GlobalとzoneがKDSで方針や宛先情報を同期し、各Zone CPがxDSでそのzoneのプロキシを設定する。",[["zone","この例では1つのKubernetesクラスタ"],["データ経路","注文の本文はGlobal CPを通らない"]]),
+  scene("zone ingressを経由して西のサービスへ接続する","東の送信Envoyが西のzone ingressに接続する。西のingressは暗号化された接続を受信Envoyへ転送し、受信EnvoyがTLSを終端して相手のIDを検証する。",[["対象","別zoneのMeshワークロード"],["到達性","MeshZoneAddressで入口のアドレスを通知"]]),
+  scene("zone egressを使って登録された外部サービスへ出る","zone egressを使う構成では、呼び出し元からegressまでのMesh mTLSをegressが終端し、登録した外部サービスへ別の接続を張る。外部側のTLS条件は別途設定する。",[["対象","MeshExternalServiceとして登録した外部宛先"],["公開APIの入口","クラスタ外の利用者を受ける入口は4頁"]]),
+  scene("同じ決済サービスを一つの名前で呼ぶ","MeshMultiZoneServiceをGlobalで定義し、東西の決済を一つの宛先名にまとめる。利用可能なローカル宛先を優先し、アプリは両zoneに同じ名前で接続する。",[["通常時","注文（東）から決済（東）へ"],["切替設定","MeshLoadBalancingStrategy"]]),
+  scene("ローカルの宛先が使えないときに西へ切り替える","設定した候補に従って別zoneに接続する。アプリの宛先名は同じ。入口への到達と、双方のCAへの信頼、送信元IDの許可を事前に揃える。",[["復旧の前提","リモートの宛先が利用可能であること"],["通信の前提","ネットワーク、CA信頼、受信の許可"]]),
+  scene("方針と信頼の境界にマルチメッシュを使う","マルチゾーンは接続先の配置をまたぐ。マルチメッシュは、たとえば本番と検証で異なる方針や信頼を使うためにMeshを分ける。",[["稼働場所","zoneで分ける"],["通信と信頼の境界","Meshで分ける"]])
+],drawZones);
+
+const universal = page("universal","既存のVMへの拡張","UniversalでVMをMeshに参加させる",[
+  [docs+"connect-universal-zone-to-konnect-api/","KonnectとUniversal"],[docs+"multi-zone-architecture/","KubernetesとUniversal"]
+],[
+  scene("Kubernetesの外にあるサービスも参加できる","クラスタ内はPodの自動注入を利用する。既存VMやベアメタルを残す場合は、Universal zoneとして追加し、アプリの近くでkuma-dp／Envoyを別プロセスとして運用する。",[["利点","既存アプリをコンテナに移さず接続を保護"],["比較","Kubernetesは対象Podの作成時にサイドカー注入"]]),
+  scene("VM側はプロキシの起動と運用を組み立てる","ホストでプロキシを配備・起動し、認証情報とDataplaneを登録する。透過的に通信を捕捉する構成、サービス監視、再起動、バージョン更新も運用対象になる。",[["担当","VM基盤チームがホスト側の手順を整える"]]),
+  scene("ホストのネットワーク規則で通信を捕捉する","透過構成では、ホストのネットワーク規則で対象の送受信をEnvoyへ渡す。アプリのポートとEnvoy自身の通信を考慮し、ホストごとに組み立てる。",[["機械的な経路","アプリ → OS側の転送 → Envoy → 宛先"]]),
+  scene("通信方針をVMにも広げる","両環境には同じ考え方でID・認可・観測を適用できる。この図は配置の要約。実際にzoneをまたぐ接続では宛先zoneのingressなど、前頁の接続条件を満たす。",[["導入判断","VMの保守担当と手順を決めてから段階的に参加させる"]])
+],drawVMSteps);
+
+function drawOperation(g, i) {
+  if (i === 4) {
+    g.header("Gateway PodにEnvoyを追加してMeshに参加", "Kubernetesの配置例");
+    g.frame(320,132,420,330,"Gateway Pod");
+    g.frame(1010,132,348,330,"注文サービス Pod");
+    g.rect(42,220,220,82,"card");
+    g.text(152,271,"外部クライアント",{size:24,align:"middle"});
+    g.node(350,213,360,82,"Kong Gateway",[],"info");
+    g.node(1032,213,304,82,"注文アプリ");
+    g.rect(350,350,360,62,"card good");
+    g.text(530,390,"Envoyサイドカー",{size:27,align:"middle",tone:"good"});
+    g.rect(1032,350,304,62,"card good");
+    g.text(1184,390,"Envoyサイドカー",{size:27,align:"middle",tone:"good"});
+    g.route("M262 261H350",{tone:"info",move:true,duration:430});
+    g.text(190,197,"公開HTTPS",{size:23,align:"middle",tone:"info"});
+    g.route("M530 295V350",{tone:"info",move:true,delay:430,duration:340});
+    g.text(548,326,"内部へ転送",{size:20,tone:"muted"});
+    g.route("M710 381H1032",{tone:"good",move:true,delay:770,duration:720});
+    g.text(871,354,"Mesh内のmTLS",{size:23,align:"middle",tone:"good"});
+    g.text(871,428,"GatewayのIDを認可",{size:21,align:"middle",tone:"muted"});
+    g.route("M1184 350V295",{tone:"good",move:true,delay:1490,duration:340});
+    g.rect(42,502,1316,149,"card");
+    g.text(65,541,"zone proxyはメッシュごとに独立配置",{size:25,tone:"info"});
+    g.text(65,579,"旧ZoneIngress / ZoneEgressから移行",{size:23,tone:"muted"});
+    g.text(65,618,"Mesh単位のDataplaneとしてzone間通信を中継",{size:22,tone:"muted"});
+    g.node(740,551,280,65,"zone proxy",[],"good");
+    g.node(1160,551,170,65,"別zone");
+    g.route("M1020 583H1160",{tone:"good",move:true,delay:1950,duration:500});
+    g.text(1090,540,"zone間",{size:21,align:"middle",tone:"good"});
+    g.footer("公開ポートをEnvoyの受信対象から除外し、Kong Gatewayが直接受信する");
+    return;
+  }
+  g.header("設定の配信経路と、リクエストの経路", "Konnect Global / クラスタ内 Zone");
+  if (i === 2 || i === 3) {
+    const items = i === 2 ? [
+      ["送信先", "reachableBackends", ["必要な宛先を明示", "例 · checkout → orders"], "good"],
+      ["発行", "MeshIdentity", ["ID・証明書の発行元", "旧 Mesh.mtls の設定を移行"], "info"],
+      ["受信の認可", "MeshTrafficPermission", ["許可する送信元の ID", "意図した呼出元だけ許可"], "warn"]
+    ] : [
+      ["通信", "TLS 1.3", ["送信側も交渉できる", "交渉した版はログで確認"], "good"],
+      ["同じ信頼 CA", "CP の証明書更新", ["同じCAの証明書を再読込", "CP 再起動が不要になる"], "info"],
+      ["信頼ルート交代", "CA の移行", ["新旧の信頼と切替順", "再接続と通信を検証"], "warn"]
+    ];
+    items.forEach(([label, title, details, tone], n) => g.block(42+444*n, 230, 425, 246, label, title, details, tone));
+    g.footer(i === 2 ? "3.0 の既定では宛先の明示が必要。発行と受信許可も経路ごとに設計する" : "新規 Mesh では従来の初期ポリシーは自動生成されない。必要な再試行は明示する");
+    return;
+  }
+  g.frame(42, 104, 1316, 143, "Konnect");
+  g.frame(42, 283, 1316, 336, "Kubernetes · 1 クラスタ");
+  g.route("M700 215V333", { tone: "info", dashed: true, move: i === 0 });
+  g.route("M700 421V459H455V495", { tone: "info", dashed: true, move: i === 0, delay: 500 });
+  g.route("M700 459H945V495", { tone: "info", dashed: true, move: i === 0, delay: 640 });
+  g.text(732, 272, "KDS", { size: 24, tone: "info", mono: true });
+  g.text(719, 449, "xDS", { size: 24, tone: "info", mono: true });
+  g.route("M360 542H391", { tone: i ? "good" : "base", move: i === 1 });
+  g.route("M523 542H877", { tone: i ? "good" : "base", move: i === 1, delay: 380, duration: 750 });
+  g.route("M1010 542H1043", { tone: i ? "good" : "base", move: i === 1, delay: 1050 });
+  g.node(459, 140, 482, 75, "Global control plane", [], "info");
+  g.node(500, 333, 400, 88, "Zone control plane", [], "info");
+  g.node(118, 495, 242, 92, "checkout", [], i ? "good" : "");
+  g.node(391, 495, 132, 92, "Envoy", [], i ? "good" : "");
+  g.node(877, 495, 133, 92, "Envoy", [], i ? "good" : "");
+  g.node(1043, 495, 242, 92, "orders", [], i ? "good" : "");
+  if (i === 1) g.text(701, 521, "mTLS", { size: 28, tone: "good", align: "middle" });
+  g.footer("点線は制御設定の配信。実線は注文リクエストが通る経路");
+}
+
+function drawDemo(g, i) {
+  g.header("単一クラスタの検証手順", "予定する観測・期待結果");
+  if (i === 3) {
+    const checks=[
+      ["安全性","誰が接続したか",["TLS版・URI SANを照合"],"info"],
+      ["観測と制御","どこで許可／拒否したか",["受信Envoyとアプリのログを比較"],"good"],
+      ["運用","方針を戻せるか",["新規接続で復元を確認"],"warn"]
+    ];
+    checks.forEach(([label,title,notes,tone],j)=>g.block(42+445*j,245,425,220,label,title,notes,tone));
+    g.text(47,560,"次の評価  →  障害保護、複数zone、既存VMへ段階的に展開", {size:29,tone:"good"});
+    g.footer("合格条件は運用担当が一経路で同じ結果と復元を再現できること");
+    return;
+  }
+  if (i === 0) {
+    g.node(500, 129, 400, 126, "Konnect", ["Global CP → Zones"], "info");
+    g.route("M700 255V338", { tone: "info", dashed: true, move: true });
+    g.frame(240, 338, 920, 234, "デモ用 Kubernetes クラスタ");
+    g.node(418, 399, 566, 127, "対象 zone が Online", ["クラスタ・Mesh・Kong Mesh 版を照合"], "good");
+    g.footer("最初に設定先と実際に通信を処理する zone が一致することを確かめる");
+    return;
+  }
+  if (i === 1) {
+    g.block(42, 214, 641, 269, "呼び出し元 1", "checkout", ["証明書の URI SAN", "…/ns/mesh-intro-demo/sa/checkout", "発行元と有効期限"], "good");
+    g.block(715, 214, 643, 269, "呼び出し元 2", "report", ["証明書の URI SAN", "…/ns/mesh-intro-demo/sa/report", "発行元と有効期限"], "info");
+    g.footer("同じ Mesh、同じ宛先に対し、異なる ServiceAccount の 2 台で試す");
+    return;
+  }
+  const rows = [
+    ["両方許可", "200・到達", "200・到達", "アプリに両方の記録"],
+    ["checkout だけ許可", "200・到達", "403・拒否", "report の記録は Envoy のみ"],
+    ["元の許可に復元", "200・到達", "200・到達", "両方の到達を再確認"]
+  ];
+  const columns = [64, 437, 682, 930];
+  ["操作", "checkout", "report", "受信側の証拠"].forEach((label, n) => g.text(columns[n], 187, label, { size: 24, tone: "info" }));
+  rows.forEach((row, n) => {
+    const y = 214 + 118*n;
+    g.rect(42, y, 1316, 99, n === 1 ? "card info" : "card");
+    row.forEach((value, col) => g.text(columns[col], y+61, value, { size: col === 3 ? 23 : 29, tone: n === 1 && col === 2 ? "bad" : "" }));
+  });
+  if (i === 3) {
+    g.badge(43, 599, "TLS 版 / URI SAN", "info");
+    g.badge(362, 599, "RBAC の理由", "warn");
+    g.badge(635, 599, "アプリ到達", "good");
+    g.badge(904, 599, "復元後の新規接続", "good");
+  }
+  g.footer("接続ごとの ID、Envoy の応答理由、アプリ受信ログを突き合わせる");
+}
+
+const closing = [
+  page("operate", "Konnect の管理面 / Kong Mesh 3.0", "Kong Mesh 3.0で変わったこと", [[docs + "konnect/", "Kong Mesh on Konnect"], [docs + "multi-zone-architecture/", "KDS / xDS"], [docs + "version-specific-upgrade-notes/#upgrade-to-3-0-0", "3.0 の変更点"], [docs + "application-ingress/", "Gateway PodとEnvoy"]], [
+    scene("構成の前提：Konnectが担当する管理面", "Global control plane で方針を設定する。zone は KDS で設定を同期し、ローカルのワークロードに合わせて生成した構成を xDS で Envoy に配る。", [["Konnect", "Global CP と方針を管理"], ["クラスタ", "zone が設定を生成してローカルへ配る"]]),
+    scene("構成の前提：データはクラスタ内を通る", "checkout の送信 Envoy と orders の受信 Envoy が同じクラスタ内で mTLS 接続する。ディスカバリー・制御の経路と、アプリケーションのデータが流れる経路を追える。", [["制御経路", "Konnect と zone、zone と Envoy"], ["通信経路", "アプリとその近くのプロキシ"]]),
+    scene("3.0の変更：宛先が明示され、旧CA設定を移行", "既定構成で送信先を reachableBackends に宣言し、MeshIdentity で証明書を発行し、受信ポリシーで送信元を許可する。既存の Mesh.mtls は移行が要る。", [["移行", "旧 CA 設定から MeshIdentity へ"], ["受入", "宛先、発行、信頼、受信ポリシーを実経路で検証"]]),
+    scene("3.0の変更：TLS 1.3交渉と証明書の再読込", "送信側は TLS 1.3 を交渉できる。CP のファイル上の証明書は再起動なしで再読込できる。同じ CA での更新と信頼ルートの交代では作業が異なるため、交代時は新旧の信頼と再接続を検証する。", [["観測", "交渉した TLS バージョンと有効期限"], ["新規 Mesh", "必要な再試行などのポリシーを明示"]]),
+    scene("Gateway PodにEnvoyを追加してMeshに参加","Gateway PodにKong GatewayとEnvoyを配置する。公開ポートをEnvoyの受信対象から除外し、外部からはGatewayへ直接接続する。内部へはEnvoy間のmTLSで接続し、zone proxyはメッシュごとに配置してzone間通信を中継する。",[["Podへの配置","Gateway PodはKong Gateway＋Envoy。アプリPodはアプリ＋Envoy"],["通信の担当","公開通信はKong Gateway、Mesh内はEnvoy間のmTLS"]])
+  ], drawOperation),
+  page("validate", "採用の最初の確認", "導入判断｜まず1クラスタ・1本の通信経路", [[docs + "connect-kubernetes-zone-to-konnect-ui/", "Kubernetes zone 接続"], [docs + "policies/meshtrafficpermission/#validating-authorization", "HTTP 認可の観測"]], [
+    scene("検証する経路と運用担当を決める", "Konnect で該当 zone が Online であることを確認する。対象 Kubernetes context、Kong Mesh 版、専用 Mesh が手順と一致してから検証する。", [["準備", "KonnectのGlobal CP v3、1クラスタ、専用Mesh"], ["観測値", "環境の確定と実行後に記録"]]),
+    scene("二つの ServiceAccount の証明書を読む", "checkout と report のプロキシから証明書の URI SAN を取得し、期待する ID、有効期限、発行元を照合する。", [["条件", "同じ orders に両方から到達できる設定"], ["証拠", "証明書と ServiceAccount の照合"]]),
+    scene("許可・一方だけ拒否・復元の順で実行する", "両方の到達を確認して report の許可だけを外す。方針の反映後に新規接続で再試験し、最後に元へ戻して両方の成功を確認する。", [["比較条件", "同じ宛先へ各段階で新規接続"], ["表の結果", "設計上の期待値"]]),
+    scene("三つの証拠が揃えば、対象を広げる", "受信Envoyとアプリのログから、身元・許可結果・復元を説明できることが導入判断の基準。基盤チームが原因を再現し、方針を戻せることを確認してから、障害保護・複数zoneへ進む。", [["今回の検証", "単一クラスタの認証・認可・観測・復元"], ["評価の問い", "状態を確認し、変更と復元を誰が担えるか"]])
+  ], drawDemo)
+];
+
+
+
+const overviews = {
+  cover: {
+    label:"Kong Mesh 3.0", title:"サービス間通信を<br>共通ルールで管理",
+    lead:"Kubernetesの構成から、セキュリティ・障害対策・観測まで。",
+    action:"今回の説明を見る", jump:"agenda"
+  },
+  agenda: {
+    label:"今回の説明", title:"Kong Meshをどこで使うか",
+    lead:"公開APIに届いた一件の注文を起点に、内部の通信をどう分離し、守り、運用するかを追う。",
+    rows:[
+      ["p1–2","Service Mesh","内部通信の課題と、Proxyによる責務の分離","service-mesh-block"],
+      ["p3–4","Kong Mesh","Kubernetesでの仕組みとKong Gatewayとの共存","kong-mesh-block"],
+      ["p5–8","Kong Mesh Policy","身元と認可、障害試験、負荷保護、可観測性","policy-block"],
+      ["p9–10","Kong Meshのその他特徴","Multi-zone、Multi-mesh、VMへの展開","zones-intro"],
+      ["p11","Kong Mesh 3.0","接続の変化と移行で確認する点","operate-intro"]
+    ]
+  },
+  "service-mesh-block": {
+    label:"p1–2",title:"Service Mesh",
+    lead:"一件の注文から内部通信の課題を見つけ、業務処理と接続管理を分ける仕組みを理解する。",
+    rows:[
+      ["p1","サービス間通信の運用課題","在庫・決済への依存、待ち時間、失敗が波及する範囲","orders"],
+      ["p2","Service Meshのアプローチ","同じPod内のProxyが接続を代理し、ポリシーを適用する","mesh"]
+    ],
+    action:"課題から見る",jump:"orders"
+  },
+  "kong-mesh-block": {
+    label:"p3–4",title:"Kong Mesh",
+    lead:"Service Meshの概念をKubernetesにどう実装し、Kong Gatewayと同じクラスタでどう使うかを確認する。",
+    rows:[
+      ["p3","Kong Meshの技術構成","Envoyの注入、通信の捕捉、xDSによる方針配信","technical"],
+      ["p4","Kongの特徴とGateway統合","Envoy、Kuma、Kong Mesh、Konnectの責務。公開入口とサービス間通信の共存","product"]
+    ],
+    action:"Kubernetesでの実装を見る",jump:"technical"
+  },
+  "policy-block": {
+    label:"p5–8",title:"Kong Mesh Policy",
+    lead:"通信を許可する条件を決め、失敗の影響を抑え、同じ要求の証跡から結果を確かめる。",
+    rows:[
+      ["p5","Workload IDとmTLS","相手を認証し、受信側で接続を許可する","identity-intro"],
+      ["p6","Fault Injection","依存先の遅延・失敗を検証環境で再現する","inject-intro"],
+      ["p7","Circuit Breaker","異常な宛先の除外と、残る宛先への過負荷を扱う","protect-intro"],
+      ["p8","可観測性","メトリクス・トレース・ログで影響と原因を特定する","observe-intro"]
+    ],
+    action:"通信の身元と許可から見る",jump:"identity-intro"
+  },
+  "identity-intro":{
+    label:"05 / セキュリティ", title:"Workload IDとmTLS",
+    lead:"同じクラスタにいるサービスにも、誰が接続したかを確かめる手段が必要になる。",
+    rows:[
+      ["名前","Workload ID","証明書にサービスの身元を入れ、IPが変わっても相手を識別する"],
+      ["接続","mTLS","双方が証明書を検証し、通信を暗号化する"],
+      ["許可","通信ポリシー","認証した相手に、どのサービスへの接続を許すか決める"]
+    ],
+    action:"証明書から接続許可までを見る",jump:"identity"
+  },
+  "inject-intro":{
+    label:"06 / レジリエンス", title:"Fault Injection",
+    lead:"正常系のテストだけでは、決済先が遅れたり失敗したりしたとき、注文全体がどう振る舞うか分からない。",
+    rows:[
+      ["対象","決済Bへの接続","検証環境で一部の要求に遅延かHTTPエラーを注入する"],
+      ["方法","受信側のProxy","アプリに試験用のコードを追加せずに、同じ条件を再現する"],
+      ["結果","前後を比較","注文全体の待ち時間、失敗率、再試行への影響を測る"]
+    ], action:"正常時と障害時を見比べる",jump:"inject"
+  },
+  "protect-intro":{
+    label:"07 / レジリエンス", title:"Circuit Breaker",
+    lead:"一つの宛先の故障から、呼び出し元の待ち行列や正常な宛先への負荷に影響が広がる。",
+    rows:[
+      ["選択","異常な宛先を外す","送信側のProxyが実通信の失敗を数え、一時的に候補から外す"],
+      ["容量","保留や接続に上限を置く","正常な宛先に処理が集中しても、上限を超えた要求を止める"],
+      ["復旧","宛先を戻す","除外期間後の再選択と、失敗率・待ち時間の回復を確かめる"]
+    ], action:"故障から復帰までを見る",jump:"protect"
+  },
+  "observe-intro":{
+    label:"08 / 可観測性", title:"メトリクス・トレース・ログ",
+    lead:"サービス間の同じ通信を、集計、経路、証跡の三つの粒度で調べる。",
+    rows:[
+      ["集計","メトリクス","どの通信区間で遅延や失敗が増えたかを絞る"],
+      ["経路","トレース","一件の要求がどのサービスを経由し、どこで待ったかを追う"],
+      ["証跡","アクセスログ","相手のID、TLS、許可や拒否の理由を確認する"]
+    ], action:"各信号とKong Meshの運用を見る",jump:"observe"
+  },
+  "zones-intro":{
+    label:"p9–10 / 配置と分離", title:"Kong Meshのその他特徴",
+    lead:"サービスの配置と信頼の境界を分けて考え、必要に応じて既存VMへ広げる。",
+    rows:[
+      ["p9 / 配置","Multi-zone","一つのMeshを複数クラスタに展開し、zone間の接続と経路を管理する","zones"],
+      ["p9 / 境界","Multi-mesh","本番と検証などで、通信方針、サービスのID、信頼を分ける"],
+      ["p10 / VM","Universal","VM・ベアメタルにプロキシを配置・登録し、共通の方針を適用する","universal-intro"]
+    ], action:"二つのzoneの実際の経路を見る",jump:"zones"
+  },
+  "universal-intro":{
+    label:"10 / Kubernetesの外へ", title:"既存VMをUniversalでつなぐ",
+    lead:"Kubernetesを基本の構成にし、移設しにくい既存サービスがある場合はVMやベアメタルを同じ方針で運用する。",
+    rows:[
+      ["配置","VM上にプロキシを置く","アプリの近くでkuma-dpとEnvoyを別プロセスとして起動する"],
+      ["接続","ワークロードを登録する","認証情報、通信の捕捉と転送、証明書や方針の適用を組み立てる"],
+      ["運用","ホスト側を保守する","プロキシの監視、再起動、更新をVM基盤の運用に組み込む"]
+    ], action:"PodとVMの配備・運用を比較する",jump:"universal"
+  },
+  "operate-intro":{
+    label:"p11 / 変更点と移行", title:"Kong Mesh 3.0",
+    lead:"宛先、ID、zone間の経路を確認する。Konnectが管理する範囲を前提に、3.0固有の変更を追う。",
+    rows:[
+      ["宛先","到達するサービスを明示","到達先の宣言と、受信側が相手のIDを許可する方針を分ける"],
+      ["信頼","証明書とTLSを確認","旧CA設定を移行し、TLS 1.3交渉とCP証明書の再読込を確かめる"],
+      ["境界","zone proxyと公開入口","zone proxyはメッシュごとに配置し、Kong GatewayのPodにはEnvoyを追加する"]
+    ], action:"構成と3.0の差分を見る",jump:"operate"
+  }
+};
+
+const newPage = (id, label, title) => page(id,label,title,[],[scene(title,"",[])],()=>{});
+
+function renderOverview(item) {
+  const data = overviews[item.id];
+  get("overview").dataset.overview = item.id;
+  const rows = (data.rows || []).map(([number,title,desc,ref]) => {
+    const detail = `<small>${escapeHTML(number)}</small><strong>${escapeHTML(title)}</strong><p>${escapeHTML(desc)}</p>`;
+    return ref ? `<a class="overview-row" href="#${ref}/1">${detail}<span aria-hidden="true">↘</span></a>`
+      : `<div class="overview-row">${detail}</div>`;
+  }).join("");
+  const action = data.action ? `<a class="overview-action" href="#${data.jump}/1">${escapeHTML(data.action)} <span aria-hidden="true">↓</span></a>` : "";
+  const hero = item.id === "cover" ? `<svg viewBox="0 0 540 370" role="img" aria-label="注文の公開入口から在庫と決済への二つの経路">
+    <defs><pattern id="cover-grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#547361" stroke-width=".7" opacity=".52"/></pattern></defs>
+    <rect x="0" y="0" width="540" height="366" fill="url(#cover-grid)"/>
+    <path d="M88 184H230M303 184H363V103H434M363 184V265H434" fill="none" stroke="#ccff00" stroke-width="2.5"/>
+    <rect x="83" y="160" width="94" height="48" rx="24" fill="#122d1f" stroke="#8aab94"/>
+    <circle cx="268" cy="184" r="60" fill="none" stroke="#ccff00" opacity=".28"/>
+    <circle cx="268" cy="184" r="38" fill="#ccff00"/>
+    <rect x="427" y="80" width="81" height="46" rx="23" fill="#122d1f" stroke="#8aab94"/>
+    <rect x="427" y="242" width="81" height="46" rx="23" fill="#122d1f" stroke="#8aab94"/>
+    <g font-size="15" font-weight="650" fill="#f5f8f3" text-anchor="middle"><text x="130" y="189">公開入口</text><text x="268" y="189" fill="#001408">注文</text><text x="468" y="108">在庫</text><text x="468" y="271">決済</text></g>
+  </svg>` : "";
+  get("overview").innerHTML = `<div class="overview-copy">
+    <p class="chapter">${escapeHTML(data.label)}</p><h1>${data.title.split("<br>").map(escapeHTML).join("<br>")}</h1>
+    <p class="overview-lead">${escapeHTML(data.lead)}</p>${action}</div><div class="overview-visual">${hero || rows}</div>`;
+}
+
+// Keep topic numbers stable while providing separate section entrances.
+const chapters = [null,...introduction,product,...identity,...resilience,zones,universal,...closing];
+const blockStarts = {1:"service-mesh-block",3:"kong-mesh-block",5:"policy-block",9:"zones-intro",11:"operate-intro"};
+const gates = {5:"identity-intro",6:"inject-intro",7:"protect-intro",8:"observe-intro",10:"universal-intro"};
+const pages = [
+  {...newPage("cover","Kong Mesh 3.0","サービス間通信を共通ルールで管理"),number:"0"},
+  {...newPage("agenda","今回の説明","Kong Meshをどこで使うか"),number:"目次"},
+  ...chapters.slice(1).flatMap((item,index)=>{
+    const number=index+1;
+    const content={...item, number:String(number)};
+    const entries = [[blockStarts[number],"章"],[gates[number],"概要"]].flatMap(([id,kind])=>{
+      if(!id) return [];
+      const overview=overviews[id];
+      return [{...newPage(id,overview.label,overview.title),number:String(number)+" "+kind}];
+    });
+    return [...entries,content];
+  })
+];
+const get = id => document.getElementById(id);
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const buttons = ["prev", "next", "next-page", "replay", "pause"].reduce((refs, id) => {
+  refs[id] = get(id);
+  return refs;
+}, {});
+let current = { page: 0, step: 0 };
+let animations = [];
+let paused = false;
+
+function createButton(label, action) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = label;
+  button.addEventListener("click", action);
+  return button;
+}
+
+const menuButtons = pages.map((item, index) => {
+  const li = document.createElement("li");
+  const button = createButton("", () => {
+    go(index, 0);
+    get("menu").open = false;
+    get("menu").querySelector("summary").focus();
+  });
+  const number = document.createElement("b");
+  number.textContent = item.number;
+  button.append(number, document.createTextNode(item.title));
+  li.append(button);
+  get("contents").append(li);
+  return button;
+});
+
+function captureActors() {
+  const svg = get("diagram").querySelector(".canvas");
+  if (!svg) return new Map();
+  const stage = svg.getBoundingClientRect();
+  return new Map(Array.from(svg.querySelectorAll("[data-actor]"), node => {
+    const box = node.getBoundingClientRect();
+    return [node.dataset.actor, {
+      x: box.left-stage.left, y: box.top-stage.top, width: box.width, height: box.height
+    }];
+  }));
+}
+
+function playFlows(drawing, previousActors, switchLayout) {
+  if (reducedMotion.matches) return;
+  const layer = get("diagram").querySelector(".motion");
+  const ns = "http://www.w3.org/2000/svg";
+  const transitionTime = switchLayout ? 540 : 0;
+  const group = drawing.flows.map(({ d, tone, delay, duration }) => {
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("d", d);
+    const distance = path.getTotalLength();
+    const circle = document.createElementNS(ns, "circle");
+    circle.setAttribute("r", "10");
+    circle.setAttribute("fill", COLORS[tone]);
+    circle.setAttribute("class", "packet");
+    layer.append(circle);
+    const frames = Array.from({ length: 32 }, (_, index) => {
+      const point = path.getPointAtLength(distance * index / 31);
+      return { transform: `translate(${point.x}px, ${point.y}px)`, opacity: index === 0 || index === 31 ? 0 : 1 };
+    });
+    return circle.animate(frames, { duration, delay: delay+transitionTime, fill: "both" });
+  });
+  layer.ownerSVGElement.querySelectorAll("[data-appear]").forEach(node => {
+    group.push(node.animate([{opacity:0},{opacity:1}], {
+      duration:300, delay:Number(node.dataset.appear)+transitionTime, fill:"both"
+    }));
+  });
+  if (switchLayout) {
+    const svg = layer.ownerSVGElement;
+    const matrix = svg.getScreenCTM();
+    svg.querySelectorAll(".route, .group, .node").forEach(node => {
+      group.push(node.animate([{opacity: 0},{opacity: 1}], { duration: 270, delay: 270, fill: "both" }));
+    });
+    svg.querySelectorAll("[data-actor]").forEach(node => {
+      const to = node.getBBox();
+      const from = previousActors.get(node.dataset.actor);
+      if (!from || !matrix || matrix.a<=0 || matrix.d<=0 || to.width<=0 || to.height<=0) {
+        group.push(node.animate([{opacity:0},{opacity:1}],{duration:300,delay:195,fill:"both"}));
+        return;
+      }
+      const sx = from.width/(to.width*matrix.a), sy = from.height/(to.height*matrix.d);
+      const x = from.x/matrix.a-to.x*sx, y = from.y/matrix.d-to.y*sy;
+      group.push(node.animate(
+        [{transform:`translate(${x}px,${y}px) scale(${sx},${sy})`},{transform:"none"}],
+        {duration:transitionTime,easing:"cubic-bezier(.2,.7,.3,1)",fill:"both"}
+      ));
+    });
+  }
+  animations = group;
+  buttons.pause.disabled = group.length === 0;
+  Promise.allSettled(group.map(animation => animation.finished)).then(() => {
+    if (animations === group) {
+      paused = false;
+      buttons.pause.textContent = "一時停止";
+      buttons.pause.disabled = true;
+    }
+  });
+}
+
+function render(previousActors = new Map(), switchLayout = false) {
+  animations.forEach(animation => animation.cancel());
+  animations = [];
+  paused = false;
+  buttons.pause.textContent = "一時停止";
+  buttons.pause.disabled = true;
+
+  const item = pages[current.page];
+  const step = item.scenes[current.step];
+  const drawing = new Drawing();
+  const overview = Object.hasOwn(overviews,item.id);
+  get("overview").hidden = !overview;
+  document.querySelector(".heading").hidden = overview;
+  const slide = document.querySelector(".slide");
+  slide.hidden = overview;
+  const timeline = item.id === "observe" && [1,2].includes(current.step);
+  slide.classList.toggle("visual-focus", timeline || ["mesh","technical","product","zones"].includes(item.id));
+  if (overview) {
+    renderOverview(item);
+    get("diagram").replaceChildren();
+  } else {
+    get("overview").replaceChildren();
+    item.diagram(drawing,current.step);
+  }
+
+  get("chapter").textContent = item.chapter;
+  get("title").textContent = item.title;
+  get("scene-type").textContent = `シーン ${current.step + 1} / ${item.scenes.length}`;
+  get("scene-title").textContent = step.title;
+  get("explanation").textContent = step.description;
+  if (!overview) get("diagram").innerHTML = drawing.svg(step.title, step.description);
+  get("reading").replaceChildren(...step.reading.map(([label, detail]) => {
+    const row = document.createElement("div");
+    const term = document.createElement("dt");
+    const text = document.createElement("dd");
+    term.textContent = label;
+    text.textContent = detail;
+    row.append(term, text);
+    return row;
+  }));
+  const sources = item.id === "product"
+    ? current.step < 4
+      ? [[docs+"version-specific-upgrade-notes/#legacy-opapolicy-api-removed","MeshOPA"], [docs+"provenance-verification-images/","イメージの来歴"], [docs+"konnect/","Konnect"]]
+      : current.step < 7
+        ? [[docs+"application-ingress/","Application ingress"], ["https://kubernetes.io/docs/concepts/services-networking/ingress/","Kubernetes Ingress"]]
+        : gatewaySources
+    : item.sources;
+  get("sources").replaceChildren(...sources.map(([url, label]) => {
+    const link = document.createElement("a");
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = label;
+    return link;
+  }));
+  get("count").textContent = item.number === "目次" ? item.number : `頁 ${item.number}`;
+  const focusedStep = document.activeElement?.dataset.step;
+  get("dots").replaceChildren(...item.scenes.map((entry, index) => {
+    const dot = createButton("", () => go(current.page, index));
+    dot.dataset.step = index;
+    dot.setAttribute("aria-label", `シーン ${index + 1} ${entry.title}`);
+    if (index === current.step) dot.setAttribute("aria-current", "step");
+    return dot;
+  }));
+  if (focusedStep !== undefined) get("dots").querySelector('[aria-current="step"]').focus({ preventScroll: true });
+  menuButtons.forEach((button, index) => {
+    if (index === current.page) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  });
+  buttons.prev.disabled = current.page === 0 && current.step === 0;
+  buttons.next.disabled = current.page === pages.length - 1 && current.step === item.scenes.length - 1;
+  buttons["next-page"].disabled = current.page === pages.length - 1;
+  buttons.replay.disabled = reducedMotion.matches || drawing.flows.length === 0;
+  get("status").textContent = `${item.number}、シーン ${current.step + 1}、${step.title}`;
+  if (!overview) playFlows(drawing, previousActors, switchLayout);
+}
+
+function go(pageNumber, step = 0) {
+  if (pageNumber < 0 || pageNumber >= pages.length) return;
+  if (step < 0 || step >= pages[pageNumber].scenes.length) return;
+  const changedPage = current.page !== pageNumber;
+  const id = pages[pageNumber].id;
+  const from = pages[current.page].id;
+  const focusShift = id === "mesh" && (from !== "mesh" || step >= 2 || current.step >= 2);
+  const switchLayout = focusShift || id === "technical" || id === "orders" && from === "mesh";
+  const bounds = switchLayout ? captureActors() : new Map();
+  current = { page: pageNumber, step };
+  history.replaceState(null, "", `#${pages[pageNumber].id}/${step + 1}`);
+  render(bounds,switchLayout);
+  get("diagram").scrollLeft = 0;
+  if (changedPage) window.scrollTo(0, 0);
+}
+
+function move(direction) {
+  const step = current.step + direction;
+  if (step >= 0 && step < pages[current.page].scenes.length) {
+    go(current.page, step);
+  } else {
+    const otherPage = current.page + direction;
+    if (pages[otherPage]) go(otherPage, direction === 1 ? 0 : pages[otherPage].scenes.length - 1);
+  }
+}
+
+function openHash() {
+  const [id, position] = location.hash.slice(1).split("/");
+  const legacy = /^p(\d+)$/.exec(id);
+  const found = pages.findIndex(item => id === "gateway" ? item.id === "product"
+    : legacy ? item.number === String(Number(legacy[1])) : item.id === id);
+  const index = Math.max(0,found);
+  const requested = /^\d+$/.test(position || "") ? Math.max(0,Number(position)-1) : 0;
+  const step = id === "gateway" ? 4 + Math.min(requested,3) : Math.min(requested,pages[index].scenes.length-1);
+  go(index,step);
+}
+
+buttons.prev.addEventListener("click", () => move(-1));
+buttons.next.addEventListener("click", () => move(1));
+buttons["next-page"].addEventListener("click", () => go(current.page + 1));
+buttons.replay.addEventListener("click", () => render());
+buttons.pause.addEventListener("click", () => {
+  paused = !paused;
+  animations.filter(animation => animation.playState !== "finished").forEach(animation => {
+    if (paused) animation.pause();
+    else animation.play();
+  });
+  buttons.pause.textContent = paused ? "再開" : "一時停止";
+});
+window.addEventListener("hashchange", openHash);
+const fullscreenButton = get("fullscreen");
+fullscreenButton.hidden = !document.fullscreenEnabled;
+fullscreenButton.addEventListener("click", async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch {
+    fullscreenButton.textContent = "ブラウザの全画面表示を利用してください";
+    get("status").textContent = "全画面を開始できません。ブラウザの全画面表示を利用してください。";
+  }
+});
+document.addEventListener("fullscreenchange", () => {
+  const active = Boolean(document.fullscreenElement);
+  fullscreenButton.textContent = active ? "全画面を終了 ↙" : "全画面 ↗";
+  fullscreenButton.setAttribute("aria-pressed", String(active));
+});
+reducedMotion.addEventListener("change", () => render());
+document.addEventListener("keydown", event => {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (event.key === "Escape" && get("menu").open) {
+    get("menu").open = false;
+    get("menu").querySelector("summary").focus();
+    return;
+  }
+  if (event.target.closest("details, a, input, select, textarea, #diagram")) return;
+  if (event.key === " " && event.target.closest("button")) return;
+  const actions = {
+    ArrowRight: () => move(1), ArrowLeft: () => move(-1),
+    PageDown: () => go(current.page + 1), PageUp: () => go(current.page - 1),
+    Home: () => go(0), End: () => go(pages.length - 1, pages[pages.length - 1].scenes.length - 1),
+    r: () => buttons.replay.click(), " ": () => buttons.pause.click()
+  };
+  if (Object.hasOwn(actions, event.key)) {
+    event.preventDefault();
+    actions[event.key]();
+  }
+});
+openHash();
+
+
+  </script>
+</body>
+</html>
