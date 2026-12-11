@@ -15,7 +15,7 @@ button{cursor:pointer}
 button:disabled{cursor:default;opacity:.25}
 button:focus-visible,a:focus-visible{outline:3px solid var(--lime);outline-offset:6px}
 a{color:inherit}
-.reveal{font-family:inherit;font-size:24px;color:var(--white)}
+.reveal{position:absolute;top:64px;bottom:58px;height:auto;font-family:inherit;font-size:24px;color:var(--white)}
 .reveal .slides{text-align:left}
 .reveal .slides>section,.reveal .slides>section>section{padding:0;height:720px}
 .reveal h1,.reveal h2,.reveal h3,.reveal p{margin:0;font-family:inherit;font-weight:400;text-transform:none;letter-spacing:0}
@@ -143,6 +143,7 @@ a{color:inherit}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}
 }
 @media(max-width:760px){.topbar{padding:0 18px;height:50px}
+.reveal{top:50px;bottom:52px}
 .brand-line span{display:none}
 .bottom-bar{padding:0 18px;min-height:52px}
 .page-tabs{display:none}
@@ -150,6 +151,7 @@ a{color:inherit}
 .trail{font-size:11px;gap:8px}
 }
 @media(max-height:550px){.topbar{height:40px}
+.reveal{top:40px;bottom:40px}
 .bottom-bar{min-height:40px}
 .page-tabs button{padding:10px 0}
 .topbar{padding:0 24px}
@@ -1542,15 +1544,18 @@ html[data-theme=light] .section-intro .section-intro-topics .small-no { color:va
   fill: #e8f0e6;
 }
 
+.mesh-page { padding: 40px 32px 24px; }
 .mesh-page h2 { font-size: 39px; }
 .mesh-page .eyebrow { margin-bottom: 12px; }
 .mesh-page .mesh-main {
-  top: 185px;
-  height: 426px;
+  top: 138px;
+  left: 32px;
+  right: 32px;
+  height: 478px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 326px;
   gap: 26px;
-  align-items: start;
+  align-items: center;
 }
 .mesh-figure {
   margin: 0;
@@ -1604,7 +1609,7 @@ html[data-theme=light] .section-intro .section-intro-topics .small-no { color:va
 .mesh-canvas .pill { fill: #112e20; stroke: #3b5b4e; stroke-width: 2; }
 .mesh-canvas .divider { stroke: #294638; stroke-width: 2; }
 .mesh-canvas .guide { stroke: #234234; fill: none; stroke-width: 2; }
-.mesh-reading { border-top: 2px solid var(--lime); padding-top: 13px; }
+.mesh-reading { max-height: 478px; overflow-y: auto; border-top: 2px solid var(--lime); padding-top: 13px; }
 .mesh-reading h3 { font-size: 25px; line-height: 1.4; }
 .mesh-reading p { color: var(--bay); font-size: 17px; line-height: 1.65; margin-top: 9px; }
 .mesh-reading dl { margin: 13px 0 0; }
@@ -1613,12 +1618,17 @@ html[data-theme=light] .section-intro .section-intro-topics .small-no { color:va
 .mesh-reading dd { color: var(--bay); font-size: 14px; line-height: 1.5; margin: 3px 0 0; }
 .mesh-page .mesh-toolbar { top: 631px; }
 .mesh-page .mesh-sources {
+  left: 32px;
   top: 661px;
   display: flex;
   flex-wrap: wrap;
   gap: 5px 14px;
   font-size: 11px;
   line-height: 1.5;
+}
+section[data-story="kong-mesh-3"] [data-page="operate"] .mesh-sources {
+  top: 631px;
+  max-width: 680px;
 }
 </style></head><body>
 <header class="chrome topbar"><div class="brand-line">KONG <span>THE AI CONNECTIVITY COMPANY</span></div><div class="top-actions"><button data-overview hidden>概要に戻る ↑</button><button data-toc>目次</button><button data-fullscreen>全画面 ↗</button></div></header>
@@ -7160,7 +7170,7 @@ html[data-theme=light] .section-intro .section-intro-topics .small-no { color:va
         <p id="kong-mesh-3--overview--s02-description" data-motion-description>同じサービス間通信を題材に、3.0で見直す宛先の宣言、ワークロード証明書、zone間と公開入口の設定を追う。</p>
         <dl id="kong-mesh-3--overview--s02-points">
         <div><dt id="kong-mesh-3--overview--s02-point-1-term">宛先と信頼</dt><dd id="kong-mesh-3--overview--s02-point-1-detail">reachableBackends、MeshIdentity、MeshTrust</dd></div>
-        <div><dt id="kong-mesh-3--overview--s02-point-2-term">境界</dt><dd id="kong-mesh-3--overview--s02-point-2-detail">zone proxyとKong GatewayのMesh参加</dd></div>
+        <div><dt id="kong-mesh-3--overview--s02-point-2-term">境界</dt><dd id="kong-mesh-3--overview--s02-point-2-detail">zone proxyの独立配置とGateway PodへのEnvoy追加</dd></div>
         </dl>
         </div>
       </div>
@@ -7391,39 +7401,52 @@ html[data-theme=light] .section-intro .section-intro-topics .small-no { color:va
         </figure>
         <figure class="mesh-figure" data-mesh-frame hidden>
         <svg class="mesh-canvas" viewbox="0 0 1400 760" role="img" aria-labelledby="kong-mesh-3--operate--s05-drawing-title kong-mesh-3--operate--s05-drawing-description">
-        <title id="kong-mesh-3--operate--s05-drawing-title">3.0の変更：zone proxyとGatewayの参加方法</title><desc id="kong-mesh-3--operate--s05-drawing-description">旧ZoneIngress／ZoneEgressの仕組みをMeshごとのDataplaneへ移行する。公開入口のKong Gatewayは通常のsidecarで参加する。zone間経路と公開入口の移行をそれぞれ検証する。</desc>
-        <defs>
-        <marker id="kong-mesh-3--operate--s05-arrow-base" viewbox="0 0 10 10" refx="9" refy="5" markerwidth="6" markerheight="6" orient="auto">
-        <path d="M0 0L10 5 0 10z" fill="#4c6659"></path></marker>
-        <marker id="kong-mesh-3--operate--s05-arrow-good" viewbox="0 0 10 10" refx="9" refy="5" markerwidth="6" markerheight="6" orient="auto">
-        <path d="M0 0L10 5 0 10z" fill="#ccff00"></path></marker>
-        <marker id="kong-mesh-3--operate--s05-arrow-info" viewbox="0 0 10 10" refx="9" refy="5" markerwidth="6" markerheight="6" orient="auto">
-        <path d="M0 0L10 5 0 10z" fill="#8de0ed"></path></marker>
-        <marker id="kong-mesh-3--operate--s05-arrow-warn" viewbox="0 0 10 10" refx="9" refy="5" markerwidth="6" markerheight="6" orient="auto">
-        <path d="M0 0L10 5 0 10z" fill="#ffd478"></path></marker>
-        <marker id="kong-mesh-3--operate--s05-arrow-bad" viewbox="0 0 10 10" refx="9" refy="5" markerwidth="6" markerheight="6" orient="auto">
-        <path d="M0 0L10 5 0 10z" fill="#ffa39a"></path></marker>
-        </defs>
-        <text x="42" y="52" font-size="24" text-anchor="start" class="info "><tspan x="42" dy="0">設定の配信経路と、リクエストの経路</tspan></text>
-        <text x="1358" y="52" font-size="21" text-anchor="end" class="muted "><tspan x="1358" dy="0">Konnect Global / クラスタ内 Zone</tspan></text>
-        <path d="M42 73H1358" class="divider"></path>
-        <g class="node">
-        <rect x="42" y="153" width="644" height="350" rx="14" class="card good"></rect>
-        <text x="65" y="188" font-size="20" text-anchor="start" class="good "><tspan x="65" dy="0">3.0 · zone proxy</tspan></text>
-        <text x="65" y="236" font-size="31" text-anchor="start" class=" "><tspan x="65" dy="0">MeshごとのDataplane</tspan></text>
-        <text x="65" y="277" font-size="25" text-anchor="start" class="muted "><tspan x="65" dy="0">旧ZoneIngress / ZoneEgressを移行</tspan><tspan x="65" dy="33">メッシュ単位で方針の対象を選択</tspan><tspan x="65" dy="33">宛先の発見・到達性と信頼を検証</tspan></text>
-        </g>
-        <g class="node">
-        <rect x="714" y="153" width="644" height="350" rx="14" class="card info"></rect>
-        <text x="737" y="188" font-size="20" text-anchor="start" class="info "><tspan x="737" dy="0">3.0 · アプリの入口</tspan></text>
-        <text x="737" y="236" font-size="31" text-anchor="start" class=" "><tspan x="737" dy="0">Gatewayは通常のsidecar</tspan></text>
-        <text x="737" y="277" font-size="25" text-anchor="start" class="muted "><tspan x="737" dy="0">旧delegated gatewayの専用設定を移行</tspan><tspan x="737" dy="33">公開ポートはGatewayが直接受信</tspan><tspan x="737" dy="33">内部へはGatewayのIDで接続</tspan></text>
-        </g>
-        <path d="M42 681H1358" class="divider"></path>
-        <text x="42" y="722" font-size="22" text-anchor="start" class="muted "><tspan x="42" dy="0">公開入口とzone間の通信は、別々の経路として移行時に確認する</tspan></text>
-        <g aria-hidden="true" data-mesh-packets>
-        </g>
-        </svg>
+      <title id="kong-mesh-3--operate--s05-drawing-title">Gateway PodにEnvoyを追加してMeshに参加</title><desc id="kong-mesh-3--operate--s05-drawing-description">Gateway PodにKong GatewayとEnvoyを配置する。公開ポートをEnvoyの受信対象から除外し、外部からはGatewayへ直接接続する。内部へはEnvoy間のmTLSで接続し、zone proxyはメッシュごとに配置してzone間通信を中継する。</desc>
+      <defs><marker id="kong-mesh-3--operate--s05-arrow-base" viewbox="0 0 10 10" refx="9" refy="5" markerwidth="6" markerheight="6" orient="auto"><path d="M0 0L10 5 0 10z" fill="#4c6659"></path></marker><marker id="kong-mesh-3--operate--s05-arrow-good" viewbox="0 0 10 10" refx="9" refy="5" markerwidth="6" markerheight="6" orient="auto"><path d="M0 0L10 5 0 10z" fill="#ccff00"></path></marker><marker id="kong-mesh-3--operate--s05-arrow-info" viewbox="0 0 10 10" refx="9" refy="5" markerwidth="6" markerheight="6" orient="auto"><path d="M0 0L10 5 0 10z" fill="#8de0ed"></path></marker><marker id="kong-mesh-3--operate--s05-arrow-warn" viewbox="0 0 10 10" refx="9" refy="5" markerwidth="6" markerheight="6" orient="auto"><path d="M0 0L10 5 0 10z" fill="#ffd478"></path></marker><marker id="kong-mesh-3--operate--s05-arrow-bad" viewbox="0 0 10 10" refx="9" refy="5" markerwidth="6" markerheight="6" orient="auto"><path d="M0 0L10 5 0 10z" fill="#ffa39a"></path></marker></defs><text x="42" y="52" font-size="24" text-anchor="start" class="info "><tspan x="42" dy="0">Gateway PodにEnvoyを追加してMeshに参加</tspan></text>
+<text x="1358" y="52" font-size="21" text-anchor="end" class="muted "><tspan x="1358" dy="0">Kubernetesの配置例</tspan></text>
+<path d="M42 73H1358" class="divider"></path>
+<rect x="320" y="132" width="420" height="330" rx="14" class="group"></rect>
+<text x="340" y="168" font-size="22" text-anchor="start" class="muted "><tspan x="340" dy="0">Gateway Pod</tspan></text>
+<rect x="1010" y="132" width="348" height="330" rx="14" class="group"></rect>
+<text x="1030" y="168" font-size="22" text-anchor="start" class="muted "><tspan x="1030" dy="0">注文サービス Pod</tspan></text>
+<rect x="42" y="220" width="220" height="82" rx="14" class="card"></rect>
+<text x="152" y="271" font-size="24" text-anchor="middle" class=" "><tspan x="152" dy="0">外部クライアント</tspan></text>
+<g class="node">
+<rect x="350" y="213" width="360" height="82" rx="14" class="card info"></rect>
+<text x="369" y="264" font-size="27" text-anchor="start" class=" "><tspan x="369" dy="0">Kong Gateway</tspan></text>
+</g>
+<g class="node">
+<rect x="1032" y="213" width="304" height="82" rx="14" class="card "></rect>
+<text x="1051" y="264" font-size="31" text-anchor="start" class=" "><tspan x="1051" dy="0">注文アプリ</tspan></text>
+</g>
+<rect x="350" y="350" width="360" height="62" rx="14" class="card good"></rect>
+<text x="530" y="390" font-size="27" text-anchor="middle" class="good "><tspan x="530" dy="0">Envoyサイドカー</tspan></text>
+<rect x="1032" y="350" width="304" height="62" rx="14" class="card good"></rect>
+<text x="1184" y="390" font-size="27" text-anchor="middle" class="good "><tspan x="1184" dy="0">Envoyサイドカー</tspan></text>
+<path d="M262 261H350" class="route info" data-mesh-flow="info" data-delay="0" data-duration="430" marker-end="url(#kong-mesh-3--operate--s05-arrow-info)"></path>
+<text x="190" y="197" font-size="23" text-anchor="middle" class="info "><tspan x="190" dy="0">公開HTTPS</tspan></text>
+<path d="M530 295V350" class="route info" data-mesh-flow="info" data-delay="430" data-duration="340" marker-end="url(#kong-mesh-3--operate--s05-arrow-info)"></path>
+<text x="548" y="326" font-size="20" text-anchor="start" class="muted "><tspan x="548" dy="0">内部へ転送</tspan></text>
+<path d="M710 381H1032" class="route good" data-mesh-flow="good" data-delay="770" data-duration="720" marker-end="url(#kong-mesh-3--operate--s05-arrow-good)"></path>
+<text x="871" y="354" font-size="23" text-anchor="middle" class="good "><tspan x="871" dy="0">Mesh内のmTLS</tspan></text>
+<text x="871" y="428" font-size="21" text-anchor="middle" class="muted "><tspan x="871" dy="0">GatewayのIDを認可</tspan></text>
+<path d="M1184 350V295" class="route good" data-mesh-flow="good" data-delay="1490" data-duration="340" marker-end="url(#kong-mesh-3--operate--s05-arrow-good)"></path>
+<rect x="42" y="502" width="1316" height="149" rx="14" class="card"></rect>
+<text x="65" y="541" font-size="25" text-anchor="start" class="info "><tspan x="65" dy="0">zone proxyはメッシュごとに独立配置</tspan></text>
+<text x="65" y="579" font-size="23" text-anchor="start" class="muted "><tspan x="65" dy="0">旧ZoneIngress / ZoneEgressから移行</tspan></text>
+<text x="65" y="618" font-size="22" text-anchor="start" class="muted "><tspan x="65" dy="0">Mesh単位のDataplaneとしてzone間通信を中継</tspan></text>
+<g class="node">
+<rect x="740" y="551" width="280" height="65" rx="14" class="card good"></rect>
+<text x="759" y="593" font-size="31" text-anchor="start" class=" "><tspan x="759" dy="0">zone proxy</tspan></text>
+</g>
+<g class="node">
+<rect x="1160" y="551" width="170" height="65" rx="14" class="card "></rect>
+<text x="1179" y="593" font-size="31" text-anchor="start" class=" "><tspan x="1179" dy="0">別zone</tspan></text>
+</g>
+<path d="M1020 583H1160" class="route good" data-mesh-flow="good" data-delay="1950" data-duration="500" marker-end="url(#kong-mesh-3--operate--s05-arrow-good)"></path>
+<text x="1090" y="540" font-size="21" text-anchor="middle" class="good "><tspan x="1090" dy="0">zone間</tspan></text>
+<path d="M42 681H1358" class="divider"></path>
+<text x="42" y="722" font-size="22" text-anchor="start" class="muted "><tspan x="42" dy="0">公開ポートをEnvoyの受信対象から除外し、Kong Gatewayが直接受信する</tspan></text><g aria-hidden="true" data-mesh-packets></g></svg>
         </figure>
       </div>
       <div class="mesh-reading" aria-live="polite">
@@ -7460,11 +7483,11 @@ html[data-theme=light] .section-intro .section-intro-topics .small-no { color:va
         </dl>
         </div>
         <div data-scene-copy="4" data-scene-id="s05" hidden>
-        <h3 id="kong-mesh-3--operate--s05-title" data-motion-title>3.0の変更：zone proxyとGatewayの参加方法</h3>
-        <p id="kong-mesh-3--operate--s05-description" data-motion-description>旧ZoneIngress／ZoneEgressの仕組みをMeshごとのDataplaneへ移行する。公開入口のKong Gatewayは通常のsidecarで参加する。zone間経路と公開入口の移行をそれぞれ検証する。</p>
+        <h3 id="kong-mesh-3--operate--s05-title" data-motion-title>Gateway PodにEnvoyを追加してMeshに参加</h3>
+        <p id="kong-mesh-3--operate--s05-description" data-motion-description>Gateway PodにKong GatewayとEnvoyを配置する。公開ポートをEnvoyの受信対象から除外し、外部からはGatewayへ直接接続する。内部へはEnvoy間のmTLSで接続し、zone proxyはメッシュごとに配置してzone間通信を中継する。</p>
         <dl id="kong-mesh-3--operate--s05-points">
-        <div><dt id="kong-mesh-3--operate--s05-point-1-term">利点</dt><dd id="kong-mesh-3--operate--s05-point-1-detail">zone proxyごとに適用する方針を選べる</dd></div>
-        <div><dt id="kong-mesh-3--operate--s05-point-2-term">移行の確認</dt><dd id="kong-mesh-3--operate--s05-point-2-detail">宛先発見、信頼、公開ポートとMesh側の認可</dd></div>
+        <div><dt id="kong-mesh-3--operate--s05-point-1-term">Podへの配置</dt><dd id="kong-mesh-3--operate--s05-point-1-detail">Gateway PodはKong Gateway＋Envoy。アプリPodはアプリ＋Envoy</dd></div>
+        <div><dt id="kong-mesh-3--operate--s05-point-2-term">通信の担当</dt><dd id="kong-mesh-3--operate--s05-point-2-detail">公開通信はKong Gateway、Mesh内はEnvoy間のmTLS</dd></div>
         </dl>
         </div>
       </div>
@@ -7472,7 +7495,8 @@ html[data-theme=light] .section-intro .section-intro-topics .small-no { color:va
     <div class="animation-toolbar mesh-toolbar" data-animation-toolbar></div>
     <div class="source-note mesh-sources"><a href="https://developer.konghq.com/mesh/konnect/" target="_blank" rel="noopener noreferrer">Kong Mesh on Konnect</a>
       <a href="https://developer.konghq.com/mesh/multi-zone-architecture/" target="_blank" rel="noopener noreferrer">KDS / xDS</a>
-      <a href="https://developer.konghq.com/mesh/version-specific-upgrade-notes/#upgrade-to-300" target="_blank" rel="noopener noreferrer">3.0 の変更点</a></div>
+      <a href="https://developer.konghq.com/mesh/version-specific-upgrade-notes/#upgrade-to-3-0-0" target="_blank" rel="noopener noreferrer">3.0 の変更点</a>
+      <a href="https://developer.konghq.com/mesh/application-ingress/" target="_blank" rel="noopener noreferrer">Gateway PodとEnvoy</a></div>
   </div>
 </section>
 
@@ -11086,7 +11110,7 @@ function animationCopy(root){
   document.querySelector('[data-toc-next]')?.addEventListener('click',()=>{showTocPage(tocPage+1);update();});
   const interactive = event => event.target.closest('[data-interactive],input,select,textarea,[contenteditable=true]') || ([' ', 'Enter'].includes(event.key) && event.target.closest('button,a'));
   const deck = new Reveal(document.querySelector('.reveal'), {
-    width:1280,height:720,margin:0.035,minScale:0.15,maxScale:1.5,
+    width:1280,height:720,margin:0.015,minScale:0.15,maxScale:4,
     controls:false,progress:false,center:false,hash:true,history:false,
     navigationMode:'default',transition:'none',transitionSpeed:'fast',
     overview:false,fragments:false,slideNumber:false,help:false,pause:false,
